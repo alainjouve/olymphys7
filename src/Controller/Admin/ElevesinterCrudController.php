@@ -210,7 +210,7 @@ class ElevesinterCrudController extends AbstractCrudController
             $elevessel = Action::new('eleves_tableau_excel_sel', 'Créer un tableau excel des élèves sélectionnés', 'fas fa_array')
                 ->linkToCrudAction('exportElevesSelectionnes')
                 ->createAsGlobalAction()->setCssClass('btn btn-outline-primary');
-            $session->set('editionIdequipeId_invitations', (string) $edition->getId());
+            $session->set('editionIdequipeId_invitations', (string)$edition->getId());
             $invitationsCN = Action::new('invitationsCN', 'Créer les invitations au CN')
                 ->linkToCrudAction('invitationsCN')
                 ->createAsGlobalAction()->setCssClass('btn btn-outline-primary');
@@ -602,7 +602,7 @@ class ElevesinterCrudController extends AbstractCrudController
     #[Route("/Admin/ElevesinteradminCrud/equipes_sans_eleves,{idedition}", name: "equipes_sans_eleves_excel")]
     public function equipesSansElevesExcel(?int $idedition = null): Response
     {
-        $idedition ??= (int) $this->requestStack->getSession()->get('idedition_equipes_sans_eleves');
+        $idedition ??= (int)$this->requestStack->getSession()->get('idedition_equipes_sans_eleves');
         $edition = $this->doctrine->getRepository(Edition::class)->find($idedition);
         if ($edition === null) {
             throw $this->createNotFoundException('Édition introuvable.');
@@ -625,16 +625,24 @@ class ElevesinterCrudController extends AbstractCrudController
         $headers = [
             'N°',
             'Nom du projet',
+            'centre cia',
+            'etablissement',
+            'tel etablissement',
+            'mail etablissement',
             'Prénom prof 1',
             'Nom prof 1',
             'Mail prof 1',
+            'Tel prof 1',
             'Prénom prof 2',
+
             'Nom prof 2',
             'Mail prof 2',
+            'Tel prof 2'
         ];
         foreach ($headers as $columnIndex => $header) {
             $coordinate = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($columnIndex + 1) . '1';
             $sheet->setCellValueExplicit($coordinate, $header, DataType::TYPE_STRING);
+
         }
 
         $row = 2;
@@ -645,12 +653,18 @@ class ElevesinterCrudController extends AbstractCrudController
             $values = [
                 $equipe->getNumero(),
                 $equipe->getTitreProjet(),
+                $equipe->getCentre()?->getCentre(),
+                $equipe->getUaiId()?->getNom() . ' - ' . $equipe->getUaiId()?->getCommune(),
+                $equipe->getUaiId()?->getTel(),
+                $equipe->getUaiId()?->getCourriel(),
                 $prof1?->getPrenom() ?? $equipe->getPrenomProf1(),
                 $prof1?->getNom() ?? $equipe->getNomProf1(),
                 $prof1?->getEmail(),
+                $prof1?->getPhone(),
                 $prof2?->getPrenom() ?? $equipe->getPrenomProf2(),
                 $prof2?->getNom() ?? $equipe->getNomProf2(),
                 $prof2?->getEmail(),
+                $prof2?->getPhone(),
             ];
             foreach ($values as $columnIndex => $value) {
                 $coordinate = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($columnIndex + 1) . $row;
@@ -665,14 +679,16 @@ class ElevesinterCrudController extends AbstractCrudController
         }
 
         $lastRow = max(1, $row - 1);
-        $sheet->getStyle('A1:H1')->getFont()->setBold(true);
+        $lastColumn = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($headers));
+        $sheet->getStyle('A1:' . $lastColumn . '1')->getFont()->setBold(true);
         $sheet->freezePane('A2');
-        $sheet->setAutoFilter('A1:H' . $lastRow);
-        foreach (range('A', 'H') as $column) {
+        $sheet->setAutoFilter('A1:' . $lastColumn . $lastRow);
+        foreach (array_keys($headers) as $columnIndex) {
+            $column = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($columnIndex + 1);
             $sheet->getColumnDimension($column)->setAutoSize(true);
         }
-
-        $filename = 'equipes_sans_eleves_' . $edition->getEd() . '.xls';
+        $date = (new \DateTime('now'))->format('d-m-Y_H-i-s');
+        $filename = 'equipes_sans_eleves_' . $edition->getEd() . '-' . $date . '.xls';
         $response = new StreamedResponse(static function () use ($spreadsheet): void {
             (new Xls($spreadsheet))->save('php://output');
             $spreadsheet->disconnectWorksheets();
