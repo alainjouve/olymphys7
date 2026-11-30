@@ -75,7 +75,7 @@ class DashboardController extends AbstractDashboardController
     {
         $urljury = 'https://www.olymphys.fr/public/index.php/secretariatjury/accueil';
         $urladminsite = 'https://www.olymphys.fr/public/index.php/odpfadmin';
-        if ($_SERVER['SERVER_NAME'] === 'localhost') {
+        if ($_SERVER['SERVER_NAME'] === 'localhost' || $_SERVER['SERVER_NAME'] === '127.0.0.1') {
             $urljury = 'http://localhost:8000/secretariatjury/accueil';
             $urladminsite = 'http://localhost:8000/odpfadmin';
         }

@@ -94,7 +94,7 @@ class OdpfDashboardController extends AbstractDashboardController
     {
 
         $urladmin = 'https://www.olymphys.fr/public/index.php/admin';
-        if ($_SERVER['SERVER_NAME'] === 'localhost') {
+        if ($_SERVER['SERVER_NAME'] === 'localhost' || $_SERVER['SERVER_NAME'] === '127.0.0.1') {
 
             $urladmin = 'http://localhost:8000/admin';
         }
