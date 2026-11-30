@@ -33,7 +33,7 @@
                                 équipes</a>
                         {% endif %}
                         {#  odpfadmin est la route de  src/Controller/OdpfAdmin/OdpfDashboardController.php #}
-                        <a class="dropdown-item login py-0" href="{{ path('secretariatjury_accueil') }}" role="button">Secrétariat
+                        <a class="dropdown-item login py-0" href="{{ path('secretariatjuryaccueil') }}" role="button">Secrétariat
                             du Jury</a>
                         {# secretariatjury/accueil est la route vers la fonction accueil du SecretariatJuryController #}
                         <div class="dropdown-divider"></div>
@@ -87,7 +87,8 @@
                            role="button" aria-pressed="true">Gérer l'aide en ligne</a>
                         <a class="dropdown-item login py-0"
                            href="{{ path('app_aide_en_ligne') }}" role="button"
-                           aria-pressed="true" > <span style="background-color: navajowhite">Aide en ligne sur Olymphys</span></a>
+                           aria-pressed="true"> <span
+                                    style="background-color: navajowhite">Aide en ligne sur Olymphys</span></a>
 
                     </div>
                 </li>
@@ -101,7 +102,7 @@
                         <a class="dropdown-item login py-0" href="{{ path('admin') }}" role="button"
                            aria-pressed="true">Gérer les équipes et leurs documents</a>
                         <a class="dropdown-item login py-0" href="{{ path('odpfadmin') }}">Tableau de bord du Site</a>
-                        <a class="dropdown-item login py-0" href="{{ path('secretariatjury_accueil') }}" role="button">Secrétariat
+                        <a class="dropdown-item login py-0" href="{{ path('secretariatjuryaccueil') }}" role="button">Secrétariat
                             du Jury</a>
                         <div class="dropdown-divider"></div>
                         <a class="dropdown-item login py-0" href="{{ path('comite_frais') }}" role="button">Déclaration
@@ -110,7 +111,8 @@
                         <a class="dropdown-item login py-0"
                            href="{{ path('secretariatjuryCia_accueil_comite') }}"
                            role="button" aria-pressed="true">Accéder aux cyberjurys des CIA</a>
-                        <a class="dropdown-item login py-0" href="{{ path('secretariatjury_liste_recommandations') }}">Voir et éditer les recommandations du jury national</a>
+                        <a class="dropdown-item login py-0" href="{{ path('secretariatjury_liste_recommandations') }}">Voir
+                            et éditer les recommandations du jury national</a>
 
                         <div class="dropdown-divider"></div>
                         <a class="dropdown-item login py-0" href="{{ path('photos_deposephotos', {concours:'inter'}) }}"
@@ -128,7 +130,8 @@
                         <div class="dropdown-divider"></div>
                         <a class="dropdown-item login py-0"
                            href="{{ path('app_aide_en_ligne') }}" role="button"
-                           aria-pressed="true" > <span style="background-color: navajowhite">Aide en ligne sur Olymphys</span></a>
+                           aria-pressed="true"> <span
+                                    style="background-color: navajowhite">Aide en ligne sur Olymphys</span></a>
                     </div>
                 </li>
             {% elseif is_granted('ROLE_COMITE') %}
@@ -158,7 +161,8 @@
                         <a class="dropdown-item login py-0"
                            href="{{ path('secretariatjuryCia_accueil_comite') }}"
                            role="button" aria-pressed="true">Accéder aux cyberjurys des CIA</a>
-                        <a class="dropdown-item login py-0" href="{{ path('secretariatjury_liste_recommandations') }}">Voir et éditer les recommandations du jury national</a>
+                        <a class="dropdown-item login py-0" href="{{ path('secretariatjury_liste_recommandations') }}">Voir
+                            et éditer les recommandations du jury national</a>
 
                         <div class="dropdown-divider"></div>
                         <a class="dropdown-item login py-0" href="{{ path('photos_deposephotos', {concours:'inter'}) }}"
@@ -176,7 +180,8 @@
                         <div class="dropdown-divider"></div>
                         <a class="dropdown-item login py-0"
                            href="{{ path('app_aide_en_ligne') }}" role="button"
-                           aria-pressed="true" > <span style="background-color: navajowhite">Aide en ligne sur Olymphys</span></a>
+                           aria-pressed="true"> <span
+                                    style="background-color: navajowhite">Aide en ligne sur Olymphys</span></a>
                     </div>
                 </li>
 
@@ -207,11 +212,11 @@
                         <a class="dropdown-item login py-0"
                            href="{{ path('fichiers_choix_equipe',{choix : app.user.centrecia}) }}" role="button"
                            aria-pressed="true">Les équipes et leurs documents</a>
-                {#  if "now"|date("m/d/Y") >= app.session.get('edition').concourscia|date("m/d/Y") %} #}
-                            <a class="dropdown-item login py-0"
-                               href="{{ path('cyberjuryCia_accueil') }}" role="button"
-                               aria-pressed="true">Evaluer les équipes</a>
-                  {#       {% endif %}  #}
+                        {#  if "now"|date("m/d/Y") >= app.session.get('edition').concourscia|date("m/d/Y") %} #}
+                        <a class="dropdown-item login py-0"
+                           href="{{ path('cyberjuryCia_accueil') }}" role="button"
+                           aria-pressed="true">Evaluer les équipes</a>
+                        {#       {% endif %}  #}
                     </div>
                 </li>
             {% elseif is_granted('ROLE_JURY') %}

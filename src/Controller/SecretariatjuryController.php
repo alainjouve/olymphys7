@@ -73,7 +73,7 @@ class SecretariatjuryController extends AbstractController
 
 
     #[IsGranted('ROLE_SECRETARIAT_JURY')]
-    #[Route("/secretariatjury/accueil", name: "secretariatjury_accueil")]
+    #[Route("/secretariatjury/accueil", name: "secretariatjuryaccueil")]
     public function accueil(): Response
     {
         $em = $this->doctrine->getManager();
@@ -124,7 +124,7 @@ class SecretariatjuryController extends AbstractController
     }
 
     #[IsGranted('ROLE_SECRETARIAT_JURY')]
-    #[Route("/secretariatjury/accueil_jury", name: "secretariatjury_accueil_jury")]
+    #[Route("/secretariatjury/accueil_jury", name: "secretariatjuryaccueil_jury")]
     public function accueilJury(): Response
     {
         $tableau = $this->requestStack->getSession()->get('tableau');
@@ -1428,7 +1428,7 @@ class SecretariatjuryController extends AbstractController
         if ($avertissementPhrase != '') {
             $avertissementPhrase = $avertissementPhrase . 'Tableau excel non créé, compléter les phrases amusantes manquantes';
             $this->requestStack->getSession()->set('info', $avertissementPhrase);
-            return $this->redirectToRoute('secretariatjury_accueil');
+            return $this->redirectToRoute('secretariatjuryaccueil');
 
         }
 

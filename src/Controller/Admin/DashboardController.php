@@ -50,8 +50,7 @@ class DashboardController extends AbstractDashboardController
     {
         return Dashboard::new()
             ->setTitle('<img src="https://upload.wikimedia.org/wikipedia/commons/3/36/Logo_odpf_long.png"" alt="logo des OdpF"  width="160"/>')
-            ->setDefaultColorScheme('light')
-            ;
+            ->setDefaultColorScheme('light');
     }
 
     public function configureAssets(): Assets
@@ -84,8 +83,8 @@ class DashboardController extends AbstractDashboardController
             MenuItem::linkToCrud('Elèves inscrits', 'fas fa-child', Elevesinter::class),
             MenuItem::linkToCrud('Professeurs', 'fas fa-chalkboard-teacher', Professeurs::class),
             MenuItem::linkToCrud('Etablissements', 'fas fa-school', Equipesadmin::class)
-            ->setController(EquipesadminCrudController::class)
-            ->setQueryParameter('lycees', 1),
+                ->setController(EquipesadminCrudController::class)
+                ->setQueryParameter('lycees', 1),
             MenuItem::linkToCrud('Gestion des UAI', 'fas fa-school', Uai::class)
                 ->setController(UaiCrudController::class)
                 ->setPermission('ROLE_SUPER_ADMIN'),
@@ -122,7 +121,7 @@ class DashboardController extends AbstractDashboardController
                     ->setController(FichiersequipesCrudController::class)
                     ->setQueryParameter('typefichier', 7)
                     ->setQueryParameter('concours', 0),
-        ]),
+            ]),
 
             MenuItem::subMenu('Concours national', 'fa fa-article')->setSubItems([
                 MenuItem::section('Equipes'),
@@ -154,12 +153,12 @@ class DashboardController extends AbstractDashboardController
                 MenuItem::linkToCrud('Les Prix', 'fas fa-asterisk', Prix::class)->setPermission('ROLE_SECRETARIAT_JURY'),
                 MenuItem::linkToCrud('Les Visites', 'fas fa-asterisk', Visites::class)->setPermission('ROLE_SECRETARIAT_JURY'),
                 MenuItem::linkToCrud('Cadeaux', 'fas fa-asterisk', Cadeaux::class)->setPermission('ROLE_SECRETARIAT_JURY'),
-        ]),
-       MenuItem::linktoRoute('Administration du site', 'fa-solid fa-pager', 'odpfadmin'),
-       MenuItem::linktoRoute('Retour à la page d\'accueil', 'fas fa-home', 'core_home'),
-       MenuItem::linktoRoute('Secrétariat du jury', 'fas fa-pencil-alt', 'secretariatjury_accueil')->setPermission('ROLE_SUPER_ADMIN'),
-       MenuItem::linkToLogout('Deconnexion', 'fas fa-door-open'),
-       ];
+            ]),
+            MenuItem::linktoRoute('Administration du site', 'fa-solid fa-pager', 'odpfadmin'),
+            MenuItem::linktoRoute('Retour à la page d\'accueil', 'fas fa-home', 'core_home'),
+            MenuItem::linktoRoute('Secrétariat du jury', 'fas fa-pencil-alt', 'secretariatjuryaccueil')->setPermission('ROLE_SUPER_ADMIN'),
+            MenuItem::linkToLogout('Deconnexion', 'fas fa-door-open'),
+        ];
     }
 
     #[Route("/admin", name: "admin")]

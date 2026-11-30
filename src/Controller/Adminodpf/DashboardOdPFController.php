@@ -36,11 +36,13 @@ class DashboardOdPFController extends AbstractDashboardController
             ->setTitle('<img src="https://upload.wikimedia.org/wikipedia/commons/3/36/Logo_odpf_long.png"" alt="logo des OdpF"  width="160"/>')
             ->setDefaultColorScheme('light');
     }
-   public function configureAssets(): Assets
+
+    public function configureAssets(): Assets
     {
-       return Assets::new()->addCssFile('css/fonts.css')
-           ->addJsFile('js/easyadmin-color-scheme-migration.js');
+        return Assets::new()->addCssFile('css/fonts.css')
+            ->addJsFile('js/easyadmin-color-scheme-migration.js');
     }
+
     public function configureCrud(): Crud
     {
         return Crud::new()
@@ -52,11 +54,12 @@ class DashboardOdPFController extends AbstractDashboardController
     public function configureMenuItems(): iterable
     {
         yield MenuItem::linktoRoute('Retour à la page d\'accueil', 'fas fa-home', 'core_home');
-        yield MenuItem::linktoRoute('Secrétariat du jury', 'fas fa-pencil-alt', 'secretariatjury_accueil')->setPermission('ROLE_SUPER_ADMIN');
+        yield MenuItem::linktoRoute('Secrétariat du jury', 'fas fa-pencil-alt', 'secretariatjuryaccueil')->setPermission('ROLE_SUPER_ADMIN');
         yield MenuItem::linkToLogout('Deconnexion', 'fas fa-door-open');
 
 
     }
+
     /**
      * @Route("/adminodpf", name="adminodpf")
      */
