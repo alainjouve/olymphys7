@@ -92,6 +92,12 @@ class OdpfDashboardController extends AbstractDashboardController
 
     public function configureMenuItems(): iterable
     {
+
+        $urladmin = 'https://www.olymphys.fr/public/index.php/admin';
+        if ($_SERVER['SERVER_NAME'] === 'localhost') {
+
+            $urladmin = 'http://localhost:8000/admin';
+        }
         return [
             MenuItem::linktoDashboard('Tableau de bord', 'fa fa-home'),
             MenuItem::linkToCrud('Articles', 'fas fa-list', OdpfArticle::class),
@@ -128,7 +134,7 @@ class OdpfDashboardController extends AbstractDashboardController
 
 
             //MenuItem::subMenu('Les éditions passées', 'fa-solid fa-book-bookmark')->setSubItems($submenu1)->setCssClass('text-bold'),
-            MenuItem::linktoRoute('Aller à l\'admin du concours', 'fa-solid fa-marker', 'admin'),
+            MenuItem::linkToUrl('Aller à l\'admin du concours', 'fa-solid fa-marker', $urladmin),
             MenuItem::linktoRoute('Retour à la page d\'accueil', 'fas fa-home', 'core_home'),
             MenuItem::linkToLogout('Déconnexion', 'fas fa-door-open')
         ];

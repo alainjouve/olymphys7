@@ -73,6 +73,12 @@ class DashboardController extends AbstractDashboardController
 
     public function configureMenuItems(): iterable
     {
+        $urljury = 'https://www.olymphys.fr/public/index.php/secretariatjury/accueil';
+        $urladminsite = 'https://www.olymphys.fr/public/index.php/odpfadmin';
+        if ($_SERVER['SERVER_NAME'] === 'localhost') {
+            $urljury = 'http://localhost:8000/secretariatjury/accueil';
+            $urladminsite = 'http://localhost:8000/odpfadmin';
+        }
         return [
             MenuItem::linkToCrud('Gestion des éditions', 'fas fa-cogs', Edition::class)->setPermission('ROLE_SUPER_ADMIN'),
             MenuItem::linkToCrud('Utilisateurs', 'fas fa-user', User::class)->setPermission('ROLE_SUPER_ADMIN'),
@@ -154,9 +160,11 @@ class DashboardController extends AbstractDashboardController
                 MenuItem::linkToCrud('Les Visites', 'fas fa-asterisk', Visites::class)->setPermission('ROLE_SECRETARIAT_JURY'),
                 MenuItem::linkToCrud('Cadeaux', 'fas fa-asterisk', Cadeaux::class)->setPermission('ROLE_SECRETARIAT_JURY'),
             ]),
-            MenuItem::linktoRoute('Administration du site', 'fa-solid fa-pager', 'odpfadmin'),
+
+
+            MenuItem::linktoUrl('Administration du site', 'fa-solid fa-pager', $urladminsite),
             MenuItem::linktoRoute('Retour à la page d\'accueil', 'fas fa-home', 'core_home'),
-            MenuItem::linktoRoute('Secrétariat du jury', 'fas fa-pencil-alt', 'secretariatjuryaccueil')->setPermission('ROLE_SUPER_ADMIN'),
+            MenuItem::linktoUrl('Secrétariat du jury', 'fas fa-pencil-alt', $urljury)->setPermission('ROLE_SUPER_ADMIN'),
             MenuItem::linkToLogout('Deconnexion', 'fas fa-door-open'),
         ];
     }
