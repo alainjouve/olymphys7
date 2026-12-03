@@ -5,7 +5,8 @@
 {% block body %}
 
 
-    <h1 class="h3 mb-3 font-weight-normal">Profil de l'utilisateur {{ user.userIdentifier }}</h1>
+    <h1 class="h3 mb-3 font-weight-normal">Profil de l'utilisateur {{ user.prenom }} {{ user.nom }}</h1>
+    <p>{{ role }}</p>
     <p>Nom : {{ user.nom }}</p>
     <p>Prénom : {{ user.prenom }}</p>
     <p>Email (identifiant olymphys) : {{ user.email }}</p>

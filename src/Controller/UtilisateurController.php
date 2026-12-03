@@ -40,9 +40,26 @@ class UtilisateurController extends AbstractController
     #[Route("/profile_show", name: "profile_show")]
     public function profileShow(): Response
     {
+        $roles =['ROLES_ADMIN' => 'Administrateur du site et du concours',
+            'ROLE_SUPER_ADMIN' => 'Super administrateur du site et du concours',
+            'ROLE_PROF' => 'Professeur',
+            'ROLE_JURY' => 'Membre du jury',
+            'ROLE_JURYCIA' => 'Membre du jury des CIA',
+            'ROLE_ORGACIA' => 'Organisateur local des CIA',
+            'ROLE_COMITE' => 'Membre du comité d\'organisation du concours',
+            'ROLE_SECRETARIAT_JURY' => 'Membre du secrétariat du jury',
+            'ROLE_ACCOMPAGNATEUR' => 'Accompagnateur d\'une équipe'];
+        $role='';
+        foreach ($roles as $key => $value) {
+            if (in_array($key, $this->getUser()->getRoles())) {
+                $role = $value;
+            }
+        }
+
         $user = $this->getUser();
         return $this->render('profile/show.html.twig', array(
             'user' => $user,
+            'role' => $role,
         ));
     }
 

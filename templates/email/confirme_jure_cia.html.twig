@@ -80,12 +80,15 @@
                 Votre compte en tant que membre du jury du centre de {{ centrecia }} est à présent créé sur
                 Olymphys.
             </p>
+            <p class="block"> Message envoyé par l'organisateur du cia du {{ centrecia }}, {{ orgacia }} qui est votre
+                interlocuteur pour toute question concernant ce concours</p>
             <p class="block">Pour vous connecter, il faut utiliser les identifiants Olymphys précédement envoyés. En cas
                 d'oubli du
                 mot de passe, vous pouver utiliser le lien "mot de passe oublié" en précisant l'adresse mail à laquelle
                 est envoyé ce message, seule reconnue par Olymphys</p>
             <p class="block"> Vous pourrez ainsi lire les mémoires en suivant "Les équipes et leur documents" dans le
-                menu "Page jury CIA" au fur et à mesure qu'ils seront déposés sur le site par les équipes, la date limite de dépôt des mémoires étant le  {{ app.session.get('edition').datelimCia|date("d/m/Y") }}.
+                menu "Page jury CIA" au fur et à mesure qu'ils seront déposés sur le site par les équipes, la date
+                limite de dépôt des mémoires étant le {{ app.session.get('edition').datelimCia|date("d/m/Y") }}.
                 <br> Pour évaluer les équipes lors du concours il faudra cliquer sur le lien "évaluer
                 une équipe" qui apparaîtra dans le menu le jour du concours interacadémique.</p>
         </div>

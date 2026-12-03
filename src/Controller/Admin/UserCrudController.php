@@ -77,11 +77,14 @@ class UserCrudController extends AbstractCrudController
     {
         return $assets
             ->addCssFile('css/password-visibility.css')
-            ->addJsFile('js/password-visibility.js');
+            ->addJsFile('js/password-visibility.js')
+            ->addJsFile('js/user-username-autofill.js');
     }
 
     public function configureFields(string $pageName): iterable
     {
+        $isNewPage = $pageName === Crud::PAGE_NEW;
+
         $id = IntegerField::new('id', 'ID');
         $email = TextField::new('email');
         $username = TextField::new('username');
@@ -95,7 +98,9 @@ class UserCrudController extends AbstractCrudController
             'ROLE_JURYCIA' => 'ROLE_JURYCIA',
             'ROLE_ORGACIA' => 'ROLE_ORGACIA',
             'ROLE_COMITE' => 'ROLE_COMITE',
-            'ROLE_SECRETARIAT_JURY' => 'ROLE_SECRETARIAT_JURY'])
+            'ROLE_SECRETARIAT_JURY' => 'ROLE_SECRETARIAT_JURY',
+            'ROLE_ACCOMPAGNATEUR' => 'ROLE_ACCOMPAGNATEUR'
+        ])
             ->setFormTypeOption('multiple', true);
         $autorisationListeDiffusion = BooleanField::new(
             'autorisationListeDiffusion',
@@ -110,10 +115,10 @@ class UserCrudController extends AbstractCrudController
 
         return [
             IntegerField::new('id')->setFormTypeOption('disabled', true),
-            TextField::new('prenom'),
-            TextField::new('nom'),
-            TextField::new('email'),
-            TextField::new('username'),
+            TextField::new('prenom')->setFormTypeOption('required', $isNewPage),
+            TextField::new('nom')->setFormTypeOption('required', $isNewPage),
+            TextField::new('email')->setFormTypeOption('required', $isNewPage),
+            TextField::new('username')->setFormTypeOption('required', $isNewPage),
             ArrayField::new('roles')->onlyOnIndex(),
             ChoiceField::new('roles')->setChoices(['ROLES_ADMIN' => 'ROLES_ADMIN',
                 'ROLE_SUPER_ADMIN' => 'ROLE_SUPER_ADMIN',
@@ -123,8 +128,11 @@ class UserCrudController extends AbstractCrudController
                 'ROLE_JURYCIA' => 'ROLE_JURYCIA',
                 'ROLE_ORGACIA' => 'ROLE_ORGACIA',
                 'ROLE_COMITE' => 'ROLE_COMITE',
-                'ROLE_SECRETARIAT_JURY' => 'ROLE_SECRETARIAT_JURY'])
-                ->setFormTypeOption('multiple', true)->onlyOnForms(),
+                'ROLE_SECRETARIAT_JURY' => 'ROLE_SECRETARIAT_JURY',
+                'ROLE_ACCOMPAGNATEUR' => 'ROLE_ACCOMPAGNATEUR'])
+                ->setFormTypeOption('multiple', true)
+                ->setFormTypeOption('required', $isNewPage)
+                ->onlyOnForms(),
             AssociationField::new('centrecia')
                 ->setHelp('Ne doit être rempli que pour les comptes organisateurs locaux des cia')
                 ->setFormTypeOptions(['required' => false])
@@ -135,6 +143,7 @@ class UserCrudController extends AbstractCrudController
                 ->setFormTypeOption('always_empty', true)
                 ->setFormTypeOption('attr', ['autocomplete' => 'new-password'])
                 ->setFormTypeOption('row_attr', ['class' => 'user-plain-password-row'])
+                ->setFormTypeOption('required', $isNewPage)
                 ->onlyOnForms(),
             AssociationField::new('uaiId', 'UAI')->setFormTypeOptions(['required' => false])->onlyOnForms(),
             BooleanField::new('autorisationInscription')->setFormTypeOptions(['required' => false])->onlyOnForms(),
