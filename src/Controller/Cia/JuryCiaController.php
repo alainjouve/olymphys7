@@ -60,10 +60,10 @@ class JuryCiaController extends AbstractController
         $user = $this->getUser();
         $jure = $repositoryJures->findOneBy(['iduser' => $user]);
 
-        if ($jure === null) {
+        /*if ($jure === null) {
             $request->getSession()->set('info', 'Vous avez été déconnecté');
             return $this->redirectToRoute('core_home');
-        }
+        }*/
 
 
         $id_jure = $jure->getId();
@@ -99,9 +99,9 @@ class JuryCiaController extends AbstractController
             ->setParameters(['centre' => $jure->getCentrecia(), 'edition' => $this->requestStack->getSession()->get('edition')])
             ->getQuery()->getResult();
 
-        $listeEquipes=[];
+        $listeEquipes = [];
         foreach ($horaires as $horaire) {
-            foreach($equipes as $equipe) {
+            foreach ($equipes as $equipe) {
                 if ($horaire->getEquipe() == $equipe) {
 
                     $listeEquipes[$equipe->getId()] = $equipe;
@@ -140,7 +140,7 @@ class JuryCiaController extends AbstractController
         $content = $this->renderView('cyberjuryCia/accueil_jury.html.twig',
             array(
                 'listeEquipes' => $listeEquipes,
-                'equipesjure'=> $equipesJures,
+                'equipesjure' => $equipesJures,
                 'progression' => $progression,
                 'jure' => $jure,
                 'memoires' => $memoires,
@@ -240,132 +240,132 @@ class JuryCiaController extends AbstractController
     {
         //La condition sur la date n'a pas lieu d'être
         //if (new DateTime('now') >= $this->requestStack->getSession()->get('edition')->getConcourscia()) {
-            $user = $this->getUser();
-            $jure = $this->doctrine->getRepository(JuresCia::class)->findOneBy(['iduser' => $user]);
-            if ($jure->getCentrecia()->getVerouClassement() != true) {
-                $repositoryNotes = $this->doctrine
-                    ->getManager()
-                    ->getRepository(NotesCia::class);
-                $equipe = $this->doctrine->getRepository(Equipesadmin::class)->find($id);
-                $numero = $equipe->getNumero();
+        $user = $this->getUser();
+        $jure = $this->doctrine->getRepository(JuresCia::class)->findOneBy(['iduser' => $user]);
+        if ($jure->getCentrecia()->getVerouClassement() != true) {
+            $repositoryNotes = $this->doctrine
+                ->getManager()
+                ->getRepository(NotesCia::class);
+            $equipe = $this->doctrine->getRepository(Equipesadmin::class)->find($id);
+            $numero = $equipe->getNumero();
 
 
-                $attrib = $jure->getRapporteur();
-                $lecteur = $jure->getLecteur();
+            $attrib = $jure->getRapporteur();
+            $lecteur = $jure->getLecteur();
 
-                $em = $this->doctrine->getManager();
+            $em = $this->doctrine->getManager();
 
+            $notes = $this->doctrine
+                ->getManager()
+                ->getRepository(NotesCia::class)
+                ->EquipeDejaNotee($jure, $id);
+
+            $repositoryMemoires = $this->doctrine
+                ->getManager()
+                ->getRepository(Fichiersequipes::class);
+            try {
+
+                $memoire = $repositoryMemoires->createQueryBuilder('m')
+                    ->where('m.equipe =:equipe')
+                    ->setParameter('equipe', $equipe)
+                    ->andWhere('m.typefichier = 0')
+                    ->andWhere('m.national = 0')
+                    ->getQuery()->getSingleResult();
+
+            } catch (Exception $e) {
+                $memoire = null;
+
+            }
+
+            $flag = 0;
+
+            if (is_null($notes)) {
+                $notes = new NotesCia();
+                $notes->setEquipe($equipe);
+                $notes->setJure($jure);
+                $progression = 0;
+                $nllNote = true;
+                $notes->setEcrit(0);//Par défaut on considère le juré ni lecteur, ni rapporteur
+                $form = $this->createForm(NotesCiaType::class, $notes, array('EST_PasEncoreNotee' => true, 'EST_Lecteur' => false,));
+
+                if (in_array($equipe->getNumero(), $attrib)) {//Pour le rapporteur
+
+                    $flag = 1;
+                }
+                if (in_array($equipe->getNumero(), $lecteur)) {//Pour le lecteur
+
+                    $flag = 1;
+                }
+                //Lecteur et rapporteur donnent une note au mémoire, il n'y a pas de distinction entre les deux notes, le code 'EST_Lecteur" regroupe les deux
+                if ($flag == 1) {
+                    $form = $this->createForm(NotesCiaType::class, $notes, array('EST_PasEncoreNotee' => true, 'EST_Lecteur' => true,));
+
+                }
+            } else {
                 $notes = $this->doctrine
                     ->getManager()
                     ->getRepository(NotesCia::class)
-                    ->EquipeDejaNotee($jure, $id);
+                    ->EquipeDejaNotee($jure, $id);//On récupère la note du juré attribuée à cette équipe
+                $progression = 1;
+                $nllNote = false;
+                //$notes->setEcrit('0');
+                $form = $this->createForm(NotesCiaType::class, $notes, array('EST_PasEncoreNotee' => false, 'EST_Lecteur' => false,));
 
-                $repositoryMemoires = $this->doctrine
-                    ->getManager()
-                    ->getRepository(Fichiersequipes::class);
-                try {
-
-                    $memoire = $repositoryMemoires->createQueryBuilder('m')
-                        ->where('m.equipe =:equipe')
-                        ->setParameter('equipe', $equipe)
-                        ->andWhere('m.typefichier = 0')
-                        ->andWhere('m.national = 0')
-                        ->getQuery()->getSingleResult();
-
-                } catch (Exception $e) {
-                    $memoire = null;
-
+                if (in_array($equipe->getNumero(), $attrib)) {//pour le rapporteur
+                    $flag = 1;
                 }
-
-                $flag = 0;
-
-                if (is_null($notes)) {
-                    $notes = new NotesCia();
-                    $notes->setEquipe($equipe);
-                    $notes->setJure($jure);
-                    $progression = 0;
-                    $nllNote = true;
-                    $notes->setEcrit(0);//Par défaut on considère le juré ni lecteur, ni rapporteur
-                    $form = $this->createForm(NotesCiaType::class, $notes, array('EST_PasEncoreNotee' => true, 'EST_Lecteur' => false,));
-
-                    if (in_array($equipe->getNumero(), $attrib)) {//Pour le rapporteur
-
-                        $flag = 1;
-                    }
-                    if (in_array($equipe->getNumero(), $lecteur)) {//Pour le lecteur
-
-                        $flag = 1;
-                    }
-                    //Lecteur et rapporteur donnent une note au mémoire, il n'y a pas de distinction entre les deux notes, le code 'EST_Lecteur" regroupe les deux
-                    if ($flag == 1) {
-                        $form = $this->createForm(NotesCiaType::class, $notes, array('EST_PasEncoreNotee' => true, 'EST_Lecteur' => true,));
-
-                    }
-                } else {
-                    $notes = $this->doctrine
-                        ->getManager()
-                        ->getRepository(NotesCia::class)
-                        ->EquipeDejaNotee($jure, $id);//On récupère la note du juré attribuée à cette équipe
-                    $progression = 1;
-                    $nllNote = false;
-                    //$notes->setEcrit('0');
-                    $form = $this->createForm(NotesCiaType::class, $notes, array('EST_PasEncoreNotee' => false, 'EST_Lecteur' => false,));
-
-                    if (in_array($equipe->getNumero(), $attrib)) {//pour le rapporteur
-                        $flag = 1;
-                    }
-                    if (in_array($equipe->getNumero(), $lecteur)) {//Pour le lecteur
-                        $flag = 1;
-                    }
+                if (in_array($equipe->getNumero(), $lecteur)) {//Pour le lecteur
+                    $flag = 1;
                 }
-                if ($flag == 1) {
-                    $form = $this->createForm(NotesCiaType::class, $notes, array('EST_PasEncoreNotee' => true, 'EST_Lecteur' => true,));
-                    //Lecteur et rapporteur donnent une note au mémoire, il n'y a pas de distinction entre les deux notes, le code 'EST_Lecteur" regroupe les deux
+            }
+            if ($flag == 1) {
+                $form = $this->createForm(NotesCiaType::class, $notes, array('EST_PasEncoreNotee' => true, 'EST_Lecteur' => true,));
+                //Lecteur et rapporteur donnent une note au mémoire, il n'y a pas de distinction entre les deux notes, le code 'EST_Lecteur" regroupe les deux
 
-                }
+            }
 
+
+            $coefficients = $this->doctrine->getRepository(Coefficients::class)->findOneBy(['id' => 1]);
+
+            if ($request->isMethod('POST') && $form->handleRequest($request)->isValid()) {
 
                 $coefficients = $this->doctrine->getRepository(Coefficients::class)->findOneBy(['id' => 1]);
+                $notes->setCoefficients($coefficients);
+                $total = $notes->getPoints();//sans l'écrit
+                $notes->setTotal($total);
+                if ($nllNote) {
+                    $notesequipe = $repositoryNotes->createQueryBuilder('n')
+                        ->where('n.equipe =:equipe')
+                        ->setParameter('equipe', $equipe)
+                        ->getQuery()->getResult();
 
-                if ($request->isMethod('POST') && $form->handleRequest($request)->isValid()) {
-
-                    $coefficients = $this->doctrine->getRepository(Coefficients::class)->findOneBy(['id' => 1]);
-                    $notes->setCoefficients($coefficients);
-                    $total = $notes->getPoints();//sans l'écrit
-                    $notes->setTotal($total);
-                    if ($nllNote) {
-                        $notesequipe = $repositoryNotes->createQueryBuilder('n')
-                            ->where('n.equipe =:equipe')
-                            ->setParameter('equipe', $equipe)
-                            ->getQuery()->getResult();
-
-                    }
-                    $em->persist($notes);
-                    $em->flush();
-                    $repo = $this->doctrine->getRepository(RangsCia::class);
-                    $points = $repo->classement($this->getUser()->getCentreCia());//classe l'équipe parmi les équipes de son centre, le reng(equipe, points, clsst) est enregistré dans la base
-                    //$request->getSession()->getFlashBag()->add('notice', 'Notes bien enregistrées');
-                    // puis on redirige vers la page de visualisation de cette note dans le tableau de bord
-                    return $this->redirectToroute('cyberjuryCia_tableau_de_bord', array('critere' => 'TOT', 'sens' => 'DESC'));
                 }
-
-
-                $content = $this->renderView('cyberjuryCia/evaluerCia.html.twig',
-                    array(
-                        'equipe' => $equipe,
-                        'form' => $form->createView(),
-                        'flag' => $flag,
-                        'progression' => $progression,
-                        'jure' => $jure,
-                        'coefficients' => $coefficients,
-                        'memoire' => $memoire
-                    ));
-                return new Response($content);
-            } else {
-
-                $this->requestStack->getSession()->set('info', 'Le classement est à présent verouillé. Evaluation impossible');
-                return $this->redirectToRoute('secretariatjuryCia_classement', ['centre' => $jure->getCentrecia()->getCentre()]);
+                $em->persist($notes);
+                $em->flush();
+                $repo = $this->doctrine->getRepository(RangsCia::class);
+                $points = $repo->classement($this->getUser()->getCentreCia());//classe l'équipe parmi les équipes de son centre, le reng(equipe, points, clsst) est enregistré dans la base
+                //$request->getSession()->getFlashBag()->add('notice', 'Notes bien enregistrées');
+                // puis on redirige vers la page de visualisation de cette note dans le tableau de bord
+                return $this->redirectToroute('cyberjuryCia_tableau_de_bord', array('critere' => 'TOT', 'sens' => 'DESC'));
             }
+
+
+            $content = $this->renderView('cyberjuryCia/evaluerCia.html.twig',
+                array(
+                    'equipe' => $equipe,
+                    'form' => $form->createView(),
+                    'flag' => $flag,
+                    'progression' => $progression,
+                    'jure' => $jure,
+                    'coefficients' => $coefficients,
+                    'memoire' => $memoire
+                ));
+            return new Response($content);
+        } else {
+
+            $this->requestStack->getSession()->set('info', 'Le classement est à présent verouillé. Evaluation impossible');
+            return $this->redirectToRoute('secretariatjuryCia_classement', ['centre' => $jure->getCentrecia()->getCentre()]);
+        }
         /*} else {
             $this->requestStack->getSession()->set('info', 'L\'évaluation des équipes n\'est pas encore ouverte');
             return $this->redirectToRoute('core_home');
@@ -568,7 +568,7 @@ class JuryCiaController extends AbstractController
                     ->where('eq.centre =:centre')
                     ->andWhere('eq.edition =:edition')
                     ->andWhere('r.rang =:rang')
-                    ->setParameters(['centre' => $equipe->getCentre(),'edition'=>$this->requestStack->getSession()->get('edition'), 'rang' => $rangEquipe->getRang() - 1])
+                    ->setParameters(['centre' => $equipe->getCentre(), 'edition' => $this->requestStack->getSession()->get('edition'), 'rang' => $rangEquipe->getRang() - 1])
                     ->getQuery()->getOneOrNullResult();
 
                 $nouveauRang = $rangEquipe->getRang() - 1;
@@ -584,7 +584,7 @@ class JuryCiaController extends AbstractController
                     ->where('eq.centre =:centre')
                     ->andWhere('eq.edition =:edition')
                     ->andWhere('e.rang =:rang')
-                    ->setParameters(['centre' => $equipe->getCentre(),'edition'=>$this->requestStack->getSession()->get('edition'), 'rang' => $rangEquipe->getRang() + 1])
+                    ->setParameters(['centre' => $equipe->getCentre(), 'edition' => $this->requestStack->getSession()->get('edition'), 'rang' => $rangEquipe->getRang() + 1])
                     ->getQuery()->getOneOrNullResult();
                 $nouveauRang = $rangEquipe->getRang() + 1;
                 $rangEquipeDown->setRang($rangEquipe->getRang());

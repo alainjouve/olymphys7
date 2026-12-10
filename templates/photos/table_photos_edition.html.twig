@@ -94,7 +94,7 @@
                                     <div style="padding-top: 10px">
                                         <label for="sujet_photo-{{ photo.id }}">Type de sujet</label>
                                         <select id="sujet_photo-{{ photo.id }}" autocomplete="off" name="sujet_photo"
-                                                data-url="{{ path('set_type_sujet_photo') }}"
+                                                data-url="{{ path('set_type_sujet_photo_comite') }}"
                                                 onchange="setSujetPhoto({{ photo.id }})">
 
                                             {% for typeSujet in listeTypesSujets %}

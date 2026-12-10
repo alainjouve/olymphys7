@@ -4,6 +4,7 @@ namespace App\Controller;
 
 
 use AllowDynamicProperties;
+use App\Controller\OdpfAdmin\OdpfDashboardController;
 use App\Entity\Centrescia;
 use App\Entity\Edition;
 use App\Entity\Equipesadmin;
@@ -123,7 +124,7 @@ class PhotosController extends AbstractController
                         $parsedName = explode('.', $originalFilename);
                         $ext = end($parsedName);// détecte les .JPG et .HEIC
 
-                        if (($typeImage != 'jpg') or ($ext != 'jpg')) {// on transforme  le fichier en .JPG
+                        if (($typeImage !== 'jpg') or ($ext !== 'jpg')) {// on transforme  le fichier en .JPG
                             // dd('OK');
                             $nameExtLess = $parsedName[0];
                             $imax = count($parsedName);
@@ -171,18 +172,20 @@ class PhotosController extends AbstractController
                             $photo = new Photos();
                             $photo->setEdition($edition);
                             $photo->setEditionspassees($editionpassee);
-                            if ($concours == 'inter') {//Un membre du comité peut vouloir déposer une photo interacadémique lors du concours national
-                                $photo->setNational(FALSE);
+                            $datecn = $edition->getConcourscn()->format('Y-m-d');
+                            $datelim = date_modify(new \DateTime($datecn), '-1day');
+                            if (new \DateTime(date('now')) < $datelim or $concours === 'inter') {//Un membre du comité peut vouloir déposer une photo interacadémique lors du concours national
+                                $photo->setNational(false);
                             }
-                            if (($equipe->getLettre() !== null) and ($concours == 'cn')) {
+                            if (($equipe->getLettre() !== null) and ($concours === 'cn') and new \DateTime(date('now')) >= $datelim) {
 
-                                $photo->setNational(TRUE);
+                                $photo->setNational(true);
                             }
                             if ($equipe->getNumero() >= 100) { //ces "équipes" sont des équipes techniques remise des prix, ambiance du concours, etc, ...
-                                $photo->setNational(TRUE);
+                                $photo->setNational(true);
                             }
                             if ($equipe->getNumero() >= 200) { //ces "équipes" sont des équipes techniques des CIA, ambiance du concours, etc, ...
-                                $photo->setNational(FALSE);
+                                $photo->setNational(false);
                             }
                             $photo->setPhotoFile($file);//Vichuploader gère l'enregistrement dans le bon dossier, le renommage du fichier
                             $photo->setEquipe($equipe);
@@ -296,9 +299,9 @@ class PhotosController extends AbstractController
         $editionN = $repositoryEdition->find(['id' => $concourseditioncentre[1]]);
         $editionN1 = $repositoryEdition->findOneBy(['ed' => $editionN->getEd() - 1]);
         new \DateTime('now') >= $this->requestStack->getSession()->get('edition')->getDateOuvertureSite() ? $edition = $editionN : $edition = $editionN1;
-        $datecia = $this->requestStack->getSession()->get('edition')->getConcoursCia()->format('Y-m-d');
-        $datelimite = date_modify(new \DateTime($datecia), '+30days');
-        if (new \DateTime('now') <= $edition->getDateOuvertureSite()) {//Dans la période de 30 jours qui suit le CIA , les profs peuvent gérer les photos des cia
+        $date = $this->requestStack->getSession()->get('edition')->getConcoursCn()->format('Y-m-d');
+        $datelimite = date_modify(new \DateTime($date), '-1day');
+        if (new \DateTime('now') <= $datelimite) {//Dans la période de 30 jours qui suit le CIA , les profs peuvent gérer les photos des cia
 
             $concours = 'inter';
         }
@@ -860,7 +863,7 @@ class PhotosController extends AbstractController
         $listeEquipes = $qbEquipes->getQuery()->getResult();
         if ($idTypeSujet != null) {
             $typeSujet = $this->doctrine->getRepository(OdpfSujetsPhotos::class)->find($idTypeSujet);
-            if ($typeSujet->getLibelle() != null and $typeSujet->getLibelle() != 'Tous') {
+            if ($typeSujet->getLibelle() != null and $typeSujet->getLibelle() !== 'Tous') {
                 $photosQueryBuilder
                     ->andWhere('p.typeSujet = :typeSujet')
                     ->setParameter('typeSujet', $typeSujet);
@@ -976,5 +979,29 @@ class PhotosController extends AbstractController
         return $this->redirectToRoute('affiche_table_photos_edition');
     }
 
+    #[Route("/photos/set_type_sujet_phot_comite", name: "set_type_sujet_photo_comite")]//Permet de contourner la création d'une url admin dans la fonction js
+    #[IsGranted('ROLE_PROF')]
+    public function setTypeSujetPhotoComite(Request $request): Response
+    {
+        $idPhoto = $request->get('idPhoto');
+        $idSujetPhoto = $request->get('idSujetPhoto');
+        $sujetPhoto = $this->doctrine->getRepository(OdpfSujetsPhotos::class)->find($idSujetPhoto);
+        $photo = $this->doctrine->getRepository(Photos::class)->find($idPhoto);
+        $user = $this->getUser();
+        if ($user !== null && in_array('ROLE_ORGACIA', $user->getRoles(), true)) {
+            $centreCia = $user->getCentrecia()?->getCentre();
+            if ($centreCia === null || $photo?->getEquipepassee()?->getCentrecia() !== $centreCia) {
+                throw $this->createAccessDeniedException();
+            }
+        }
+        if ($photo === null || $sujetPhoto === null) {
+            throw $this->createNotFoundException();
+        }
+        $photo->setTypeSujet($sujetPhoto);
+        $this->doctrine->getManager()->persist($photo);
+        $this->doctrine->getManager()->flush();
+
+        return $this->redirectToRoute('affiche_table_photos_edition');
+    }
 
 }

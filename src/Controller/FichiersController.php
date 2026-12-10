@@ -765,6 +765,8 @@ class FichiersController extends AbstractController
                 ->andWhere('t.typefichier in (0,1,2,4,5,7)');;
         }
         if ($concours == 'national') {
+
+
             $qbComit = $qbInit
                 ->andWhere('t.national = 1')
                 ->andWhere('t.typefichier in (0,1,2,3,7,8)')

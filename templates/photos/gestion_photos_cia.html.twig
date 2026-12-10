@@ -133,7 +133,8 @@
                         Télécharger des photos
                     </a>
                 {% else %}
-                    <a href="{{ path('core_home') }}" class="btn btn-outline-secondary">Retour à la liste des équipes</a>
+                    <a href="{{ path('core_home') }}" class="btn btn-outline-secondary">Retour à la liste des
+                        équipes</a>
                 {% endif %}
             {% elseif is_granted('ROLE_PROF') %}
                 <a href="{{ path('fichiers_choix_equipe', {choix: 'liste_prof'}) }}" class="btn btn-outline-secondary">Retour</a>
@@ -157,7 +158,7 @@
                        aria-label="Ouvrir la photo en taille réelle">
                         <img src="{{ asset(thumbnail_path) }}" alt="Aperçu de la photo">
                     </a>
-
+                    {% if is_granted('ROLE_COMITE') %}
                     <form class="photo-card__form"
                           action="{{ path('photos_gestion_photos', {infos: infos}) }}"
                           method="post">
@@ -172,9 +173,9 @@
                                    value="{{ photo.coment }}"
                                    class="form-control">
                         </div>
-
+                        {% endif %}
                         <div class="form-group">
-                            <label for="equipe-{{ photo.id }}">Équipe associée</label>
+                            <label for="equipe-{{ photo.id }}">Équipe</label>
                             <select id="equipe-{{ photo.id }}" name="equipe" class="form-control">
                                 {% for equipe in liste_equipes %}
                                     <option value="{{ equipe.id }}" {% if equipe == photo.equipe %}selected{% endif %}>
@@ -190,16 +191,17 @@
                             </button>
                         </div>
                     </form>
-
-                    <form class="photo-card__delete"
-                          action="{{ path('photos_gestion_photos', {infos: infos}) }}"
-                          method="post">
-                        <input type="hidden" name="id" value="{{ photo.id }}">
-                        <input type="hidden" name="supprimer" value="supprimer">
-                        <button type="submit" class="btn btn-sm btn-outline-danger">
-                            <i class="fas fa-trash-alt mr-1" aria-hidden="true"></i>Supprimer
-                        </button>
-                    </form>
+                    {% if is_granted('ROLE_COMITE') %}
+                        <form class="photo-card__delete"
+                              action="{{ path('photos_gestion_photos', {infos: infos}) }}"
+                              method="post">
+                            <input type="hidden" name="id" value="{{ photo.id }}">
+                            <input type="hidden" name="supprimer" value="supprimer">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="fas fa-trash-alt mr-1" aria-hidden="true"></i>Supprimer
+                            </button>
+                        </form>
+                    {% endif %}
                 </article>
             {% endfor %}
         </div>

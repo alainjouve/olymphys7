@@ -23,6 +23,7 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
@@ -482,7 +483,7 @@ class OdpfPhotosCrudController extends AbstractCrudController
     }
 
 
-    #[Route("/photos/afficheTablePhotos", name: "affiche_table_photos")]
+    #[AdminRoute("/photos/afficheTablePhotos", name: "affiche_table_photos")]
     public function afficheTablePhotos(Request $request): Response
     {
 
@@ -642,7 +643,7 @@ class OdpfPhotosCrudController extends AbstractCrudController
         $photo->setTypeSujet($sujetPhoto);
         $this->doctrine->persist($photo);
         $this->doctrine->flush();
-        $url = $this->adminUrlGenerator->setRoute('affiche_table_photos')
+        $url = $this->adminUrlGenerator->setAction('affiche_table_photos')
             ->setDashboard(OdpfDashboardController::class)
             ->generateUrl();
         return $this->redirect($url);

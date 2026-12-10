@@ -40,7 +40,7 @@ class UtilisateurController extends AbstractController
     #[Route("/profile_show", name: "profile_show")]
     public function profileShow(): Response
     {
-        $roles =['ROLES_ADMIN' => 'Administrateur du site et du concours',
+        $roles = ['ROLES_ADMIN' => 'Administrateur du site et du concours',
             'ROLE_SUPER_ADMIN' => 'Super administrateur du site et du concours',
             'ROLE_PROF' => 'Professeur',
             'ROLE_JURY' => 'Membre du jury',
@@ -49,7 +49,7 @@ class UtilisateurController extends AbstractController
             'ROLE_COMITE' => 'Membre du comité d\'organisation du concours',
             'ROLE_SECRETARIAT_JURY' => 'Membre du secrétariat du jury',
             'ROLE_ACCOMPAGNATEUR' => 'Accompagnateur d\'une équipe'];
-        $role='';
+        $role = '';
         foreach ($roles as $key => $value) {
             if (in_array($key, $this->getUser()->getRoles())) {
                 $role = $value;
@@ -104,9 +104,11 @@ class UtilisateurController extends AbstractController
             $session = $this->requestStack->getSession();
             $user = $this->getUser();
             if (($user->getEmail() == '') or ($user->getNom() == '') or ($user->getPrenom() == '') or ($user->getAdresse() == '')) {
-                $this->requestStack->getSession()->set('message', 'Veuillez saisir toutes les informations dans votre profil. Elles sont nécessaires pour le bon déroulement du concours : pouvoir vous contacter directement en cas d\'information urgente ou  l\'envoi de vos cadeaux, etc...  L\'inscription d\'une équipe n\'est possible que si ce profil est complet.');
-                return $this->redirectToRoute('profile_edit');
-
+                //$this->requestStack->getSession()->set('message', 'Veuillez saisir toutes les informations dans votre profil. Elles sont nécessaires pour le bon déroulement du concours : pouvoir vous contacter directement en cas d\'information urgente ou  l\'envoi de vos cadeaux, etc...  L\'inscription d\'une équipe n\'est possible que si ce profil est complet.');
+                //return $this->redirectToRoute('profile_edit');
+                $this->requestStack->getSession()
+                    ->getFlashBag()
+                    ->add('alert', 'Veuillez saisir toutes les informations dans votre profil. Elles sont nécessaires pour le bon déroulement du concours : pouvoir vous contacter directement en cas d\'information urgente ou  l\'envoi de vos cadeaux, etc...  L\'inscription d\'une équipe n\'est possible que si ce profil est complet.');
 
             }
             if ($idequipe === 'x') {

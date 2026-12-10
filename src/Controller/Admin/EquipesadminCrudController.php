@@ -84,7 +84,7 @@ class EquipesadminCrudController extends AbstractCrudController
                                 ManagerRegistry      $doctrine,
                                 Mailer               $mailerService,
                                 AdminUrlGenerator    $adminUrlGenerator,
-                                EntityRepository    $entityRepository)
+                                EntityRepository     $entityRepository)
     {
         $this->requestStack = $requestStack;;
         $this->adminContextProvider = $adminContextProvider;
@@ -920,7 +920,7 @@ class EquipesadminCrudController extends AbstractCrudController
         } else {//equipes technique
             //pour les cia
             if ($entityInstance->getCentre() != null) {
-                $entityInstance->setVille($entityInstance->getCentre()->getCentre());
+                $entityInstance->setLyceeLocalite($entityInstance->getCentre()->getCentre());
             } else {//Concours national
 
                 $entityInstance->setSelectionnee(true);

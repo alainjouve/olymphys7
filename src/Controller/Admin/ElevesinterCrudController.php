@@ -239,7 +239,7 @@ class ElevesinterCrudController extends AbstractCrudController
             ->update(Crud::PAGE_INDEX, Action::NEW, function (Action $action) {
                 return $action->setIcon('fa fa-plus')->setLabel('Inscrire un nouvel élève')->setCssClass('btn btn-success');
             })
-            ->setPermission('new', 'ROLE_SUPER_ADMIN')
+            //->setPermission('new', 'ROLE_SUPER_ADMIN')
             ->setPermission('delete', 'ROLE_SUPER_ADMIN')
             //->remove(Crud::PAGE_INDEX, Action::DELETE)
             ->update('index', Action::EDIT, function (Action $action) {

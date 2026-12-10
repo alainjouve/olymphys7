@@ -17,7 +17,8 @@ class CustomCentreFilter implements FilterInterface
 {
     use FilterTrait;
 
-    private EntityManagerInterface $doctrine; private RequestStack $requestStack;
+    private EntityManagerInterface $doctrine;
+    private RequestStack $requestStack;
 
 
     public static function new(string $propertyName, $label = null): self
@@ -32,8 +33,8 @@ class CustomCentreFilter implements FilterInterface
     public function apply(QueryBuilder $queryBuilder, FilterDataDto $filterDataDto, ?FieldDto $fieldDto, EntityDto $entityDto): void
     {
         $queryBuilder
-            ->andWhere('entity.actif = 1');
-
+            ->leftJoin('entity.centre', 'centre')
+            ->andWhere('centre.actif = 1');
 
 
     }

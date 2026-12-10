@@ -90,7 +90,12 @@
 
                 <b>Les professeurs : </b>
                 {% for prof in liste_prof %}
-                    {{ prof.prenom }} {{ prof.nom }},
+                    {% if prof.roles|filter(v => v =='ROLE_PROF')!=[] %}
+                        {{ prof.prenom }} {{ prof.nom }}
+                    {% endif %}
+                    {% if prof.roles|filter(v => v =='ROLE_ACCOMPAGNATEUR')!=[] %}
+                        et {{ prof.prenom }} {{ prof.nom }} (accompagnateur)
+                    {% endif %}
                 {% endfor %}
             </div>
         </div>

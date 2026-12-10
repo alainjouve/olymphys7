@@ -15,7 +15,8 @@
 
 {% block body %}
     <hr>
-    <a href="{{ asset('odpf/odpf-documents/CyberjuryCia-Orga.pdf') }}" type="button" class="btn btn-warning" target="_blank">Aide du cyberjury</a>
+    <a href="{{ asset('odpf/odpf-documents/CyberjuryCia-Orga.pdf') }}" type="button" class="btn btn-warning"
+       target="_blank">Aide du cyberjury</a>
 
     <hr>
     {% if horaires|length == equipes|length %}
@@ -46,7 +47,10 @@
                     {% set salleEquipe=null %}
                     {% for horaire in horaires %}
                         {% if horaire.equipe==equipe %}
-                            {% set horairepassage= horaire.horaire|date('H:i') %},{% set salleequipe= horaire.salle %}
+                            {% if horaire.horaire!=null %}
+                                {% set horairepassage= horaire.horaire|date('H:i') %}
+                            {% endif %}
+                            ,{% set salleequipe= horaire.salle %}
 
                         {% endif %}
 
