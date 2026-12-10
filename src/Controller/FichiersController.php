@@ -762,15 +762,24 @@ class FichiersController extends AbstractController
         if ($concours == 'interacadémique') {
             $qbComit = $qbInit
                 ->andWhere('t.national = 0')
-                ->andWhere('t.typefichier in (0,1,2,4,5,7)');;
+                ->andWhere('t.typefichier in (0,1,2,4,5,7)');
+
         }
         if ($concours == 'national') {
 
+            if ($equipe_choisie->getSelectionnee() == true) {
+                $qbComit = $qbInit
+                    ->andWhere('t.national = 1')
+                    ->andWhere('t.typefichier in (0,1,2,3,7,8)')
+                    ->orWhere('t.typefichier = 4 and  e.id=:id_equipe');;;
+            }
+            if ($equipe_choisie->getSelectionnee() != true and (new \Datetime('now') < $edition->getConcourscn())) {//Pour que les fichiers  soient visibles pour les équipes non sélectionnées avant le concours national
+                $qbComit = $qbInit->andWhere('t.national = 0')
+                    ->andWhere('t.typefichier in (0,1,2,4,5,7)');
 
-            $qbComit = $qbInit
-                ->andWhere('t.national = 1')
-                ->andWhere('t.typefichier in (0,1,2,3,7,8)')
-                ->orWhere('t.typefichier = 4 and  e.id=:id_equipe');
+
+            }
+
         }
         $qbJuryNat = $repositoryFichiersequipes->createQueryBuilder('t')  // /pour le jury cn resumé mémoire annexes diaporama fiche sécurité
         ->Where('t.equipe =:equipe')
@@ -786,6 +795,8 @@ class FichiersController extends AbstractController
         $roles = $this->getUser()->getRoles();
         //$role = $roles[0];
         if ((in_array('ROLE_COMITE', $roles)) or (in_array('ROLE_PROF', $roles)) or (in_array('ROLE_ORGACIA', $roles)) or (in_array('ROLE_SUPER_ADMIN', $roles)) or (in_array('ROLE_JURY', $roles)) or (in_array('ROLE_SECRETARIAT_JURY', $roles))) {
+
+
             $liste_fichiers = $qbComit->getQuery()->getResult();
             $autorisations = $repositoryFichiersequipes->createQueryBuilder('a')//Les autorisations photos
             ->andWhere('a.typefichier =:type')
@@ -821,7 +832,7 @@ class FichiersController extends AbstractController
         if (!isset($liste_fichiers)) {
             $liste_fichiers = [];
         }
-        $mois= date('m');
+        $mois = date('m');
         $chargementAttestationCN = false;
         if ($mois >= 1 and $mois <= 6) {
             $chargementAttestationCN = true;

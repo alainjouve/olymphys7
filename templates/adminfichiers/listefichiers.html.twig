@@ -1,16 +1,16 @@
 {% if  equipe.selectionnee == true %}
     {% set liste=[0,1,2,3,4,8] %} <!-- pour le concours national le questionnaire et le diaporama cia ne sont pas dans la liste -->
-
+    {% set concourstexte = 'national' %}
 {% endif %}
 {% if equipe.selectionnee ==false %}
     {% set liste=[0,1,2,4,5,7] %} <!-- pour le  cia  le diaporama nat(encore appelé présentation) (3) n'est pas dans la liste -->
-
+    {% set concourstexte = 'interacadémique' %}
 {% endif %}
 
 <div class="container-fluid">
     <div class="row ">
         <div class="col text-center ">
-            <h5> Fichiers de cette équipe déposés pour le concours {{ concours }}</h5>
+            <h5> Fichiers de cette équipe déposés pour le concours {{ concourstexte }}</h5>
         </div>
     </div>
     <div class="row text-center text-white bg-dark">
