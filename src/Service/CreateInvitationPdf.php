@@ -12,6 +12,7 @@ use DateTimeInterface;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\Writer\PngWriter;
 use Fpdf\Fpdf;
+use phpDocumentor\Reflection\Types\Boolean;
 
 class CreateInvitationPdf
 {
@@ -78,6 +79,8 @@ class CreateInvitationPdf
                 'nom' => $personne['nom'],
                 'prenom' => $personne['prenom'],
                 'reservation_id' => $reservationId,
+                'expo' => $personne['expo'],
+                'conf' => $personne['conf'],
                 'person_index' => $index,
             ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
             $qrCode = QrCode::create($qrData)->setSize(200)->setMargin(2);

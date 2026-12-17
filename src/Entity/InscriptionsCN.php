@@ -34,6 +34,12 @@ class InscriptionsCN
     #[ORM\Column(nullable: true)]
     private ?\DateTime $createdAt = null;
 
+    #[ORM\Column(nullable: true)]
+    private ?bool $expo = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?bool $conf = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -100,18 +106,18 @@ class InscriptionsCN
     }
 
     /**
-     * @return array<int, array{nom: string, prenom: string, present: bool}>
+     * @return array<int, array{nom: string, prenom: string, present: bool, expo?: bool, conf?: bool}>
      */
     public function getPersonnes(): array
     {
         return array_map(
-            static fn (array $personne): array => $personne + ['present' => false],
+            static fn(array $personne): array => $personne + ['present' => false],
             $this->personnes ?? []
         );
     }
 
     /**
-     * @param array<int, array{nom: string, prenom: string, present: bool}> $personnes
+     * @param array<int, array{nom: string, prenom: string, present: bool, expo?: bool, conf?: bool}> $personnes
      */
     public function setPersonnes(array $personnes): static
     {
@@ -128,6 +134,30 @@ class InscriptionsCN
     public function setCreatedAt(?\DateTime $createdAt): static
     {
         $this->createdAt = $createdAt;
+
+        return $this;
+    }
+
+    public function isExpo(): ?bool
+    {
+        return $this->expo;
+    }
+
+    public function setExpo(?bool $expo): static
+    {
+        $this->expo = $expo;
+
+        return $this;
+    }
+
+    public function isConf(): ?bool
+    {
+        return $this->conf;
+    }
+
+    public function setConf(?bool $conf): static
+    {
+        $this->conf = $conf;
 
         return $this;
     }

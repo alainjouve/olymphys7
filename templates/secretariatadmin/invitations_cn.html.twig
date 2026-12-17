@@ -1,10 +1,30 @@
 {% extends('base1.html.twig') %}
+{% form_theme form.personnes 'bootstrap_4_layout.html.twig' _self %}
+
+{% block _form_personnes_entry_row %}
+    <div class="form-row align-items-end">
+        {{ form_errors(form) }}
+        {{ form_row(form.nom, {row_attr: {class: 'col-12 col-lg-3'}}) }}
+        {{ form_row(form.prenom, {row_attr: {class: 'col-12 col-lg-3'}}) }}
+        {{ form_row(form.expo, {row_attr: {class: 'col-12 col-lg-2'}}) }}
+        {{ form_row(form.conf, {row_attr: {class: 'col-12 col-lg-2'}}) }}
+        <button type="button" class="btn btn-outline-danger mb-3 ml-lg-1" data-remove-personne
+                title="Supprimer cette personne" aria-label="Supprimer cette personne" hidden>
+            <i class="fas fa-trash" aria-hidden="true"></i>
+        </button>
+    </div>
+{% endblock %}
+
 {% block titre %}
 
 {% endblock %}
 {% block body %}
-    <div style="text-align: center"><h4>Création d'une invitation au concours national
-            à {{ app.session.get('edition').ville }}</h4></div>
+    <div style="text-align: center">
+        <h2>Olympiades de Physique France</h2>
+        <h4>Inscription à la journée du {{ app.session.get('edition').concoursCn|date('d m Y') }} du concours national
+            de {{ app.session.get('edition').ville }}
+        </h4>
+    </div>
     {% if is_granted('ROLE_COMITE') %}
         <a href="{{ path('validation_invitations_cn') }}" class="btn btn-outline-primary mb-3">
             Valider les invitations
@@ -12,14 +32,16 @@
     {% endif %}
     <div>
         Ce formulaire générera un fichier .pdf qui sera automatiquement envoyé par courriel en pièce jointe<br>
-        Ajoutez le nom et le prénom de chaque personne à inviter. Vous pouvez ajouter autant de personnes que nécessaire.<br>
-        Saisir une adresse mail à laquelle sera envoyée l'invitation, elle sera enregistrée uniquement pour le seul
-        envoi de l'autorisation et en raison du plan vigipirate. Ces données seront détruites à la fin du concours.<br>
+        Ajoutez chaque personne à inviter et indiquez sa participation à l'exposition et à la
+        conférence(obligatoire).<br>
+        Saisir une adresse mail à laquelle sera envoyée cette inscription, elle sera enregistrée uniquement pour cette
+        gestion des entrées et en raison du plan vigipirate. Ces données seront détruites à la fin du concours.<br>
         {% if app.user %}
-
+            Si vous êtes connecté en tant que memebre du commité, ce formulaire envoie automatiquement les invitations aux personnes invitées.
             La formule de politesse apparaît uniquement dans le texte du courriel accompagnant l'invitation.
         {% endif %}
     </div>
+
     {{ form_start(form) }}
     {{ form_errors(form) }}
     {{ form_row(form.personnes) }}
@@ -37,7 +59,7 @@
     {{ parent() }}
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const collection = document.querySelector('[data-prototype]');
+            const collection = document.getElementById({{ form.personnes.vars.id|json_encode|raw }});
             const addButton = document.getElementById('ajouter-personne');
 
             if (!collection || !addButton) {
@@ -53,23 +75,8 @@
 
             function updateRemoveButtons() {
                 const entries = Array.from(collection.children);
-                entries.forEach(function (entry) {
-                    entry.classList.add('d-flex', 'align-items-end');
-                    Array.from(entry.children).forEach(function (field) {
-                        field.classList.add('flex-fill', 'mr-2');
-                    });
-
-                    if (!entry.querySelector('[data-remove-personne]')) {
-                        const removeButton = document.createElement('button');
-                        removeButton.type = 'button';
-                        removeButton.className = 'btn btn-outline-danger mb-3 flex-shrink-0';
-                        removeButton.dataset.removePersonne = '';
-                        removeButton.title = 'Supprimer cette personne';
-                        removeButton.setAttribute('aria-label', 'Supprimer cette personne');
-                        removeButton.innerHTML = '<i class="fas fa-trash" aria-hidden="true"></i>';
-                        entry.appendChild(removeButton);
-                    }
-                    entry.querySelector('[data-remove-personne]').disabled = entries.length === 1;
+                entries.forEach(function (entry, position) {
+                    entry.querySelector('[data-remove-personne]').hidden = position === 0;
                 });
             }
 
@@ -83,13 +90,27 @@
 
             collection.addEventListener('click', function (event) {
                 const removeButton = event.target.closest('[data-remove-personne]');
-                if (removeButton && collection.children.length > 1) {
+                if (removeButton && removeButton.parentElement !== collection.firstElementChild) {
                     removeButton.parentElement.remove();
                     updateRemoveButtons();
                 }
             });
 
             updateRemoveButtons();
+
+            // Empêche deux « Non » dans expo et conf pour une même personne
+            collection.addEventListener('change', function (event) {
+                const select = event.target;
+                if (!select.name || !/\[(expo|conf)]$/.test(select.name)) {
+                    return;
+                }
+                const other = select.name.endsWith('[expo]') ? '[conf]' : '[expo]';
+                const otherSelect = collection.querySelector('[name="' + select.name.replace(/\[(expo|conf)]$/, other) + '"]');
+                if (otherSelect && select.value === '0' && otherSelect.value === '0') {
+                    select.value = '';
+                    alert('Une personne ne peut pas répondre « Non » à la fois à l\'exposition et à la conférence.');
+                }
+            });
         });
     </script>
 {% endblock %}

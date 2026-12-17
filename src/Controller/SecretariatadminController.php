@@ -11,8 +11,10 @@ use App\Entity\Jures;
 use App\Entity\Uai;
 use App\Entity\User;
 use App\Form\PersonneCNType;
+use App\Service\CreateInscriptionCNPdf;
 use App\Service\CreateInvitationPdf;
 use App\Service\Mailer;
+use App\Service\ValidationInvitationCn;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
@@ -523,13 +525,13 @@ class SecretariatadminController extends AbstractController
         }*/
         $slugger = new AsciiSlugger();
 
-        if ($_SERVER['SERVER_NAME'] == 'www.olymphys.fr') {
+        if ($_SERVER['SERVER_NAME'] === 'www.olymphys.fr') {
             $path = 'https://www.olymphys.fr/public/odpf/odpf-images/';
         };
         if (str_contains($_SERVER['SERVER_NAME'], 'olympessais.')) {
             $path = 'https://www.olymphys.fr/public/odpf/odpf-images/';
         };
-        if ($_SERVER['SERVER_NAME'] == '127.0.0.1' or $_SERVER['SERVER_NAME'] == 'localhost') {
+        if ($_SERVER['SERVER_NAME'] === '127.0.0.1' || $_SERVER['SERVER_NAME'] === 'localhost') {
             $path = 'odpf/odpf-images/';
         }
         $session = $this->requestStack->getSession();
@@ -544,7 +546,7 @@ class SecretariatadminController extends AbstractController
                 'allow_delete' => true,
                 'by_reference' => false,
                 'data' => [['nom' => '', 'prenom' => '']],
-                'label' => 'Personnes à inviter',
+                'label' => 'Personnes à inscrire(au moins une et plusieurs si nécessaire), pour une famille inscrire tous les membres de la famille, pour un groupe inscrire tous les membres du groupe sur ce même formulaire)',
                 'constraints' => [new Count(min: 1, minMessage: 'Ajoutez au moins une personne.')],
             ])
             ->add('email', EmailType::class, [
@@ -589,16 +591,18 @@ class SecretariatadminController extends AbstractController
                 $nom = $slugger->slug(mb_strtoupper($premierePersonne['nom']));
                 $prenom = $slugger->slug($premierePersonne['prenom']);
                 $politesse = 'le plaisir';
-                $flyer = 'flyer-inscriptionExt-.pdf';
+                $flyer = 'flyer-ODPF34.pdf';
                 if ($this->getUser()) {
                     $politesse = $form['politesse']->getData();
-                    $flyer = 'flyer.pdf';
+                    $flyer = 'flyer-ODPF34.pdf';
                 }
                 $mail = $form['email']->getData();
                 $inscription = new InscriptionsCN();
                 $inscription->setNom($nom);
                 $inscription->setPrenom($prenom);
                 $inscription->setPersonnes($personnes);
+                $inscription->setExpo(in_array(true, array_column($personnes, 'expo'), true));
+                $inscription->setConf(in_array(true, array_column($personnes, 'conf'), true));
                 $inscription->setEmail($mail);
                 $inscription->setCreatedAt(new DateTime());
                 $qualite = 'Visiteur';
@@ -618,17 +622,27 @@ class SecretariatadminController extends AbstractController
                     throw new \RuntimeException('Impossible de récupérer l’identifiant de la réservation.');
                 }
 
-                $createPdf = new CreateInvitationPdf();
+                $createInvitationPdf = new CreateInvitationPdf();
+                $creatInscriptionCN = new CreateInscriptionCNPdf();
                 try {
-                    $pdf = $createPdf->createInvitationPdf(
-                        $personnes,
-                        $edition->getEd(),
-                        $edition->getlieu(),
-                        $reservationId,
-                        $edition->getConcoursCn()
-                    );
-                    $quidam = [$nom, $prenom, $mail];
-                    $fileNamepdf = $this->getParameter('app.path.tempdirectory') . '/' . $edition->getEd() . '-' . $prenom . '_' . $nom . '.pdf';
+                    if (!$this->getUser()) {
+                        $pdf = $creatInscriptionCN->CreateInscriptionCNPdf(
+                            $personnes,
+                            $edition->getEd(),
+                            $edition->getlieu(),
+                            $reservationId,
+                            $edition->getConcoursCn());
+                    } else {
+                        $pdf = $createInvitationPdf->createInvitationPdf(
+                            $personnes,
+                            $edition->getEd(),
+                            $edition->getlieu(),
+                            $reservationId,
+                            $edition->getConcoursCn()
+                        );
+                    }
+                    $quidam = [$nom, $prenom, $mail,];
+                    $fileNamepdf = $this->getParameter('app.path.tempdirectory') . '/' . $edition->getEd() . '_Inscription_Belfort_' . $prenom . '_' . $nom . '.pdf';
                     $flyer = $this->getParameter('app.path.odpf_archives') . '/' . $edition->getEd() . '/documents/' . $flyer;
                     $pdf->Output('F', $fileNamepdf);
                 } catch (\Throwable $exception) {
@@ -682,6 +696,8 @@ class SecretariatadminController extends AbstractController
                 $inscription = new InscriptionsCN();
                 $inscription->setNom('robot');
                 $inscription->setPrenom('robot');
+                $inscription->setExpo(false);
+                $inscription->setConf(false);
                 $inscription->setEmail('robot');
                 $inscription->setCreatedAt(new DateTime());
                 $inscription->setIpAdress($_SERVER['REMOTE_ADDR']);
@@ -705,7 +721,7 @@ class SecretariatadminController extends AbstractController
 
     #[IsGranted('ROLE_COMITE')]
     #[Route('/secretariatadmin/validation_invitations_cn/valider', name: 'valider_invitation_cn', methods: ['POST'])]
-    public function validerInvitationCn(Request $request): JsonResponse
+    public function validerInvitationCn(Request $request, ValidationInvitationCn $validation): JsonResponse
     {
         if (!$this->isCsrfTokenValid('validation_invitations_cn', $request->headers->get('X-CSRF-TOKEN', ''))) {
             return $this->json(['message' => 'Jeton de sécurité invalide.'], Response::HTTP_FORBIDDEN);
@@ -722,7 +738,9 @@ class SecretariatadminController extends AbstractController
             || !is_int($qrData['reservation_id'])
             || $qrData['reservation_id'] < 1
             || !is_string($qrData['nom'])
-            || !is_string($qrData['prenom'])) {
+            || !is_string($qrData['prenom'])
+            || !is_bool($qrData['expo'] ?? null)
+            || !is_bool($qrData['conf'] ?? null)) {
             return $this->json(['message' => 'Ce QR code ne correspond pas à une invitation valide.'], Response::HTTP_BAD_REQUEST);
         }
 
@@ -751,7 +769,16 @@ class SecretariatadminController extends AbstractController
         } else {
             return $this->json(['message' => 'Impossible d’identifier cette personne dans la réservation.'], Response::HTTP_BAD_REQUEST);
         }
+        $edition = $this->doctrine->getRepository(Edition::class)->findOneBy([], ['id' => 'desc']);
+        $dateConcoursCn = $edition?->getConcoursCn();
+        if ($dateConcoursCn === null) {
+            return $this->json(['message' => 'La date du concours national n’est pas configurée.'], Response::HTTP_SERVICE_UNAVAILABLE);
+        }
 
+        $message = $validation->messageErreur($dateConcoursCn, new \DateTimeImmutable(), $qrData['expo'], $qrData['conf']);
+        if ($message !== null) {
+            return $this->json(['message' => $message], Response::HTTP_BAD_REQUEST);
+        }
         $alreadyPresent = ($personnes[$personIndex]['present'] ?? false) === true;
         $personnes[$personIndex]['present'] = true;
         $inscription->setPersonnes($personnes);
@@ -795,18 +822,22 @@ class SecretariatadminController extends AbstractController
         $sheet->getColumnDimension("C")->setWidth(40);
         $sheet->getColumnDimension("D")->setWidth(40);
         $sheet->getColumnDimension("F")->setWidth(22);
+        $sheet->getColumnDimension("G")->setWidth(18);
+        $sheet->getColumnDimension("H")->setWidth(18);
         $ligne++;
-        $sheet->getStyle('A' . $ligne . ':F' . $ligne)
+        $sheet->getStyle('A' . $ligne . ':H' . $ligne)
             ->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
         $sheet->getRowDimension($ligne)->setRowHeight(20);
-        $sheet->getStyle('A' . $ligne . ':F' . $ligne)->getFont()->setBold(true)->setSize('14');
+        $sheet->getStyle('A' . $ligne . ':H' . $ligne)->getFont()->setBold(true)->setSize('14');
         $sheet
             ->setCellValue('A' . $ligne, 'NOM')
             ->setCellValue('B' . $ligne, 'Prénom')
             ->setCellValue('C' . $ligne, 'Qualité')
             ->setCellValue('D' . $ligne, 'Email')
-            ->setCellValue('E' . $ligne, 'Présent')
-            ->setCellValue('F' . $ligne, 'Date de création');
+            ->setCellValue('E' . $ligne, 'Date de création')
+            ->setCellValue('F' . $ligne, 'Exposition')
+            ->setCellValue('G' . $ligne, 'Conférence')
+            ->setCellValue('H' . $ligne, 'Présent');
         $ligne++;
 
         foreach ($invitations as $invitation) {
@@ -824,13 +855,17 @@ class SecretariatadminController extends AbstractController
             }
 
             foreach ($personnes as $personne) {
+                $expo = $personne['expo'] ?? $invitation->isExpo();
+                $conf = $personne['conf'] ?? $invitation->isConf();
                 $sheet->getRowDimension($ligne)->setRowHeight(20);
                 $sheet
                     ->setCellValue('A' . $ligne, $personne['nom'] ?? '')
                     ->setCellValue('B' . $ligne, $personne['prenom'] ?? '')
                     ->setCellValue('C' . $ligne, $invitation->getQualite())
                     ->setCellValue('D' . $ligne, $invitation->getEmail())
-                    ->setCellValue('F' . $ligne, $invitation->getCreatedAt()?->format('d/m/Y H:i') ?? '');
+                    ->setCellValue('E' . $ligne, $invitation->getCreatedAt()?->format('d/m/Y H:i') ?? '')
+                    ->setCellValue('F' . $ligne, $expo === null ? '' : ($expo ? 'Oui' : 'Non'))
+                    ->setCellValue('G' . $ligne, $conf === null ? '' : ($conf ? 'Oui' : 'Non'));
 
                 if (($personne['present'] ?? false) === true) {
                     $sheet->setCellValue('E' . $ligne, 'P');
