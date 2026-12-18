@@ -700,9 +700,13 @@ class OdpfPhotosCrudController extends AbstractCrudController
             else $odpfequipe->setAutorisationsPhotos(false);
             $this->doctrine->persist($odpfequipe);
             $this->doctrine->flush();
-            
-        }
 
+        }
+        $url = $this->adminUrlGenerator
+            ->setController(OdpfPhotosCrudController::class)
+            ->setAction(Action::INDEX)
+            ->generateUrl();
+        return $this->redirect($url);
 
     }
 
