@@ -460,7 +460,7 @@ class SecretariatadminController extends AbstractController
         return $this->render('adminfichiers/modif_equipe.html.twig', [
             'formtab' => $formview, 'equipe' => $equipe]);
     }
-
+ 
 
     #[IsGranted('ROLE_SUPER_ADMIN')]
     #[Route("/secretariatadmin/youtube_remise_des prix", name: "secretariatadmin_youtube_remise_des_prix")]

@@ -5,6 +5,7 @@ namespace App\Controller\OdpfAdmin;
 use App\Controller\Admin\Filter\CustomCentreFilter;
 use App\Controller\Admin\Filter\CustomEditionFilter;
 use App\Controller\Admin\PhotosCrudController;
+use App\Entity\Elevesinter;
 use App\Entity\Equipes;
 use App\Entity\Odpf\OdpfEditionsPassees;
 use App\Controller\Admin\Filter\CustomEditionspasseesFilter;
@@ -425,6 +426,8 @@ class OdpfPhotosCrudController extends AbstractCrudController
         $this->requestStack->getSession()->set('idEdPassee', null);//remise à zéro de l'affichage de la planche contact
         $afficheTablePhotos = Action::new('afficheTablePhotos', 'Afficher les photos dans un tableau', 'fa fa-th')
             ->linkToCrudAction('afficheTablePhotos')->createAsGlobalAction();//affichage de la page des planches contact
+        $majAutorisationPhotos = Action::new('majAutorisationPhotos', 'Mettre à jour les autorisations photos', 'fa fa-file-download')
+            ->linkToCrudAction('majAutorisationPhotos')->createAsGlobalAction();
         return $actions
             ->add(Crud::PAGE_EDIT, Action::INDEX)
             ->remove(Crud::PAGE_EDIT, Action::SAVE_AND_CONTINUE)
@@ -446,7 +449,9 @@ class OdpfPhotosCrudController extends AbstractCrudController
                 return $action->setIcon('fa fa-pencil-alt')->setLabel(false);
             }
             )
-            ->add(Crud::PAGE_INDEX, $afficheTablePhotos);
+            ->add(Crud::PAGE_INDEX, $afficheTablePhotos)
+            ->add(Crud::PAGE_INDEX, $majAutorisationPhotos)
+            ->setPermission($majAutorisationPhotos, 'ROLE_SUPER_ADMIN');
 
     }
 
@@ -670,5 +675,36 @@ class OdpfPhotosCrudController extends AbstractCrudController
             ->generateUrl();
         return $this->redirect($url);
     }
+
+
+    #[AdminRoute("/Admin/PhotosCrud/majAutorisationPhotos", "majAutorisationPhotos")]
+    public function majAutorisationPhotos()
+    {//fonction outil appelée pour mettre à jour l'autorisation de publication des photos,
+        // les équipe n'ayant pas toutes les autorisations des élèves  ne pourront pas publier leurs photos sur le site odpf
+        $edition = $this->doctrine->getRepository(Edition::class)->findOneBy(['ed' => $this->requestStack->getSession()->get('edition')->getEd()]);
+        $equipes = $this->doctrine->getRepository(Equipesadmin::class)
+            ->findBy(['edition' => $edition, 'inscrite' => true]);
+
+        foreach ($equipes as $equipe) {
+            $editionpassee = $this->doctrine->getRepository(OdpfEditionsPassees::class)->findOneBy(['edition' => $this->requestStack->getSession()->get('edition')->getEd()]);
+            $odpfequipe = $this->doctrine->getRepository(OdpfEquipesPassees::class)->findOneBy(['editionspassees' => $editionpassee, 'numero' => $equipe->getNumero()]);
+
+            $eleves = $this->doctrine->getRepository(Elevesinter::class)
+                ->findBy(['equipe' => $equipe]);
+            $nbeleve = $equipe->getNbeleves();
+            $nbautorisations = 0;
+            foreach ($eleves as $eleve) {
+                if ($eleve->getAutorisationphotos() != null) ++$nbautorisations;
+            }
+            if ($nbautorisations == $nbeleve) $odpfequipe->setAutorisationsPhotos(true);
+            else $odpfequipe->setAutorisationsPhotos(false);
+            $this->doctrine->persist($odpfequipe);
+            $this->doctrine->flush();
+            
+        }
+
+
+    }
+
 
 }

@@ -264,7 +264,7 @@ class ProfesseursCrudController extends AbstractCrudController
     #[Route("/Professeurs/editer_tableau_excel,{idEdition}", name: "profs_tableau_excel")]
     public function editer_tableau_excel(?int $idEdition = null)
     {
-        $idEdition ??= (int) $this->requestStack->getSession()->get('professeurs_export_edition');
+        $idEdition ??= (int)$this->requestStack->getSession()->get('professeurs_export_edition');
 
         $em = $this->doctrine->getManager();
         $repositoryEdition = $this->doctrine->getRepository(Edition::class);
@@ -401,7 +401,7 @@ class ProfesseursCrudController extends AbstractCrudController
     {
         if ($idEdition === null || $sel === null) {
             $parameters = $this->requestStack->getSession()->get('professeurs_export_selectionnes');
-            $idEdition ??= (int) $parameters['idEdition'];
+            $idEdition ??= (int)$parameters['idEdition'];
             $sel ??= $parameters['sel'];
         }
         $em = $this->doctrine->getManager();
@@ -421,6 +421,8 @@ class ProfesseursCrudController extends AbstractCrudController
                 new Parameter('inscrite', 1)
             ]))
             ->leftJoin('p.user', 'u')
+            ->andWhere('u.roles LIKE :role')
+            ->setParameter('role', '%ROLE_PROF%')
             ->orderBy('u.nom', 'ASC');
         $listProfs = $queryBuilder->getQuery()->getResult();
 
@@ -549,7 +551,7 @@ class ProfesseursCrudController extends AbstractCrudController
     #[Route("/Professeurs/editer_tableau_excel_mailing,{idEdition}", name: "profs_tableau_excel_mailing")]
     public function editer_tableau_excel_mailing(?int $idEdition = null)
     {
-        $idEdition ??= (int) $this->requestStack->getSession()->get('professeurs_mailing_edition');
+        $idEdition ??= (int)$this->requestStack->getSession()->get('professeurs_mailing_edition');
 
         $em = $this->doctrine->getManager();
         $repositoryEdition = $this->doctrine->getRepository(Edition::class);
@@ -563,7 +565,9 @@ class ProfesseursCrudController extends AbstractCrudController
             ->andWhere('eqs.edition =:edition')
             ->setParameter('edition', $edition)
             ->leftJoin('p.user', 'u')
-            ->orderBY('u.nom', 'ASC');
+            ->andWhere('u.roles LIKE :role')
+            ->setParameter('role', '%ROLE_PROF%')
+            ->orderBy('u.nom', 'ASC');
 
 
         $listProfs = $queryBuilder->getQuery()->getResult();
@@ -674,6 +678,8 @@ class ProfesseursCrudController extends AbstractCrudController
         $queryBuilder = $repositoryProfs->createQueryBuilder('p')
             ->leftJoin('p.equipes', 'eqs')
             ->leftJoin('p.user', 'u')
+            ->andWhere('u.roles LIKE :role')
+            ->setParameter('role', '%ROLE_PROF%')
             ->andWhere('u.autorisationListeDiffusion = true')
             ->orderBY('u.nom', 'ASC');
 
