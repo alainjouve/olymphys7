@@ -38,6 +38,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -803,7 +804,7 @@ class SecretariatadminController extends AbstractController
 
     #[IsGranted('ROLE_COMITE')]
     #[Route("/secretariatadmin/liste_excel_invitations_cn", name: "liste_excel_invitations_cn")]
-    public function listeExcelInvitation()
+    public function listeExcelInvitation(): StreamedResponse
     {
 
         $invitations = $this->doctrine->getRepository(InscriptionsCN::class)->findAll();
@@ -817,40 +818,35 @@ class SecretariatadminController extends AbstractController
             ->setKeywords("Office 2007 XLSX")
             ->setCategory("Test result file");
 
-        $sheet = $spreadsheet->getActiveSheet();
-        $ligne = 1;
-        $sheet->getStyle('A' . $ligne)->getFont()->setBold(true)->setSize('18');
-        $sheet->getRowDimension($ligne)->setRowHeight(30);
-        $sheet->setCellValue("A" . $ligne, "Listes des personnes invitées pour les Olympiades de Physique France");
-        /*foreach (['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'] as $letter) {
-            $sheet->getColumnDimension($letter)->setAutoSize(true);
-        }*/
-        $sheet->getStyle('A' . $ligne . ':F' . $ligne)
-            ->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
-        $sheet->getColumnDimension("A")->setWidth(40);
-        $sheet->getColumnDimension("B")->setWidth(40);
-        $sheet->getColumnDimension("C")->setWidth(40);
-        $sheet->getColumnDimension("D")->setWidth(40);
-        $sheet->getColumnDimension("F")->setWidth(22);
-        $sheet->getColumnDimension("G")->setWidth(18);
-        $sheet->getColumnDimension("H")->setWidth(24);
-        $sheet->getColumnDimension("I")->setWidth(24);
-        $ligne++;
-        $sheet->getStyle('A' . $ligne . ':I' . $ligne)
-            ->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
-        $sheet->getRowDimension($ligne)->setRowHeight(20);
-        $sheet->getStyle('A' . $ligne . ':I' . $ligne)->getFont()->setBold(true)->setSize('14');
-        $sheet
-            ->setCellValue('A' . $ligne, 'NOM')
-            ->setCellValue('B' . $ligne, 'Prénom')
-            ->setCellValue('C' . $ligne, 'Qualité')
-            ->setCellValue('D' . $ligne, 'Email')
-            ->setCellValue('E' . $ligne, 'Date de création')
-            ->setCellValue('F' . $ligne, 'Exposition')
-            ->setCellValue('G' . $ligne, 'Conférence')
-            ->setCellValue('H' . $ligne, 'Présent exposition')
-            ->setCellValue('I' . $ligne, 'Présent conférence');
-        $ligne++;
+        $sheets = [
+            'expo' => $spreadsheet->getActiveSheet()->setTitle('Exposition'),
+            'conf' => $spreadsheet->createSheet()->setTitle('Conférence'),
+        ];
+        $lignes = ['expo' => 3, 'conf' => 3];
+        foreach ($sheets as $sheet) {
+            $sheet->getHeaderFooter()->setOddHeader('&C' . str_replace('&', '&&', $sheet->getTitle()));
+            $sheet->getPageSetup()->setRowsToRepeatAtTopByStartAndEnd(2, 2);
+            $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(18);
+            $sheet->getRowDimension(1)->setRowHeight(30);
+            $sheet->setCellValue('A1', 'Personnes inscrites - ' . $sheet->getTitle());
+            $sheet->mergeCells('A1:E1');
+            $sheet->getStyle('A1:E1')
+                ->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+            foreach (range('A', 'E') as $colonne) {
+                $sheet->getColumnDimension($colonne)->setAutoSize(true);
+            }
+            $sheet->getStyle('A2:E2')
+                ->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+            $sheet->getRowDimension(2)->setRowHeight(20);
+            $sheet->getStyle('A2:E2')->getFont()->setBold(true)->setSize(14);
+            $sheet
+                ->setCellValue('A2', 'NOM')
+                ->setCellValue('B2', 'Prénom')
+                ->setCellValue('C2', 'Qualité')
+                ->setCellValue('D2', 'Email')
+                ->setCellValue('E2', 'Présent ' . $sheet->getTitle());
+
+        }
 
         foreach ($invitations as $invitation) {
             if ($invitation->getIpAdress() !== null) {
@@ -870,35 +866,38 @@ class SecretariatadminController extends AbstractController
             foreach ($personnes as $personne) {
                 $expo = $personne['expo'] ?? $invitation->isExpo();
                 $conf = $personne['conf'] ?? $invitation->isConf();
-                $sheet->getRowDimension($ligne)->setRowHeight(20);
-                $sheet
-                    ->setCellValue('A' . $ligne, $personne['nom'] ?? '')
-                    ->setCellValue('B' . $ligne, $personne['prenom'] ?? '')
-                    ->setCellValue('C' . $ligne, $invitation->getQualite())
-                    ->setCellValue('D' . $ligne, $invitation->getEmail())
-                    ->setCellValue('E' . $ligne, $invitation->getCreatedAt()?->format('d/m/Y H:i') ?? '')
-                    ->setCellValue('F' . $ligne, $expo === null ? '' : ($expo ? 'Oui' : 'Non'))
-                    ->setCellValue('G' . $ligne, $conf === null ? '' : ($conf ? 'Oui' : 'Non'))
-                    ->setCellValue('H' . $ligne, ($personne['presentexpo'] ?? false) ? 'Oui' : 'Non')
-                    ->setCellValue('I' . $ligne, ($personne['presentconf'] ?? false) ? 'Oui' : 'Non');
-
-                $ligne++;
+                foreach (['expo' => $expo, 'conf' => $conf] as $moment => $inscrit) {
+                    if (!$inscrit) {
+                        continue;
+                    }
+                    $sheet = $sheets[$moment];
+                    $ligne = $lignes[$moment]++;
+                    $present = ($personne[$moment === 'expo' ? 'presentexpo' : 'presentconf'] ?? false) === true;
+                    $sheet->getRowDimension($ligne)->setRowHeight(20);
+                    $sheet
+                        ->setCellValue('A' . $ligne, $personne['nom'] ?? '')
+                        ->setCellValue('B' . $ligne, $personne['prenom'] ?? '')
+                        ->setCellValue('C' . $ligne, $invitation->getQualite())
+                        ->setCellValue('D' . $ligne, $invitation->getEmail())
+                        ->setCellValue('E' . $ligne, $present ? 'P' : '');
+                }
             }
         }
 
-        $filename = 'Liste_des invitations au cn de Marseille.xls';
-        header('Content-Type: application/vnd.ms-excel');
-        header('Content-Disposition: attachment;filename="' . $filename . '"');
-        header('Cache-Control: max-age=0');
+        foreach ($sheets as $moment => $sheet) {
+            $bordure = ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN];
+            $sheet->getStyle('A1:E1')->applyFromArray(['borders' => ['outline' => $bordure]]);
+            $sheet->getStyle('A2:E' . ($lignes[$moment] - 1))
+                ->applyFromArray(['borders' => ['allBorders' => $bordure]]);
+        }
 
-        $writer = new Xls($spreadsheet);
-//$writer= PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx');
-//$writer =  \PhpOffice\PhpSpreadsheet\Writer\Xls($spreadsheet);
-// $writer =IOFactory::createWriter($spreadsheet, 'Xlsx');
-        ob_end_clean();
-        $writer->save('php://output');
-
-
+        return new StreamedResponse(static function () use ($spreadsheet): void {
+            (new Xls($spreadsheet))->save('php://output');
+        }, Response::HTTP_OK, [
+            'Content-Type' => 'application/vnd.ms-excel',
+            'Content-Disposition' => 'attachment; filename="Liste_des invitations au cn de Marseille.xls"',
+            'Cache-Control' => 'max-age=0',
+        ]);
     }
 
 }
