@@ -14,7 +14,7 @@ class ValidationInvitationCn
             return 'non inscrit';
         }
 
-        if ($maintenant > $debutConference && !$conf) {
+        if ($maintenant >= $debutConference && !$conf) {
             return 'Cette personne n’a pas de réservation pour la conférence.';
         }
 

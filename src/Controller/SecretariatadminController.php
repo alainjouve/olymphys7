@@ -460,7 +460,7 @@ class SecretariatadminController extends AbstractController
         return $this->render('adminfichiers/modif_equipe.html.twig', [
             'formtab' => $formview, 'equipe' => $equipe]);
     }
- 
+
 
     #[IsGranted('ROLE_SUPER_ADMIN')]
     #[Route("/secretariatadmin/youtube_remise_des prix", name: "secretariatadmin_youtube_remise_des_prix")]
@@ -568,7 +568,7 @@ class SecretariatadminController extends AbstractController
                 || time() - $startedAt < 3;
             $session->remove('invitations_cn_form_started_at');
             $personnes = array_values($form['personnes']->getData());
-            $personnes = array_map(static fn(array $personne): array => $personne + ['present' => false], $personnes);
+            $personnes = array_map(static fn(array $personne): array => $personne + ['presentconf' => false, 'presentexpo' => false], $personnes);
             $normalizeName = static fn(string $name): string => mb_strtolower($slugger->slug(trim($name))->toString());
             $seenPersonnes = [];
             $duplicateNames = [];
@@ -774,20 +774,30 @@ class SecretariatadminController extends AbstractController
         if ($dateConcoursCn === null) {
             return $this->json(['message' => 'La date du concours national n’est pas configurée.'], Response::HTTP_SERVICE_UNAVAILABLE);
         }
-
-        $message = $validation->messageErreur($dateConcoursCn, new \DateTimeImmutable(), $qrData['expo'], $qrData['conf']);
+        $dateconf = \DateTimeImmutable::createFromInterface($dateConcoursCn)->setTime(15, 30);
+        $maintenant = new \DateTimeImmutable();
+        $message = $validation->messageErreur($dateConcoursCn, $maintenant, $qrData['expo'], $qrData['conf']);
         if ($message !== null) {
             return $this->json(['message' => $message], Response::HTTP_BAD_REQUEST);
         }
-        $alreadyPresent = ($personnes[$personIndex]['present'] ?? false) === true;
-        $personnes[$personIndex]['present'] = true;
+        $alreadyPresentexpo = ($personnes[$personIndex]['presentexpo'] ?? false) === true;
+        $alreadyPresentconf = ($personnes[$personIndex]['presentconf'] ?? false) === true;
+        if ($maintenant < $dateconf) {
+            $moment = 'expo';
+            $personnes[$personIndex]['presentexpo'] = true;
+        } else {
+            $moment = 'conf';
+            $personnes[$personIndex]['presentconf'] = true;
+        }
         $inscription->setPersonnes($personnes);
         $this->em->flush();
 
         return $this->json([
             'nom' => $qrData['nom'],
             'prenom' => $qrData['prenom'],
-            'alreadyPresent' => $alreadyPresent,
+            'alreadyPresentexpo' => $alreadyPresentexpo,
+            'alreadyPresentconf' => $alreadyPresentconf,
+            'moment' => $moment,
         ]);
     }
 
@@ -823,12 +833,13 @@ class SecretariatadminController extends AbstractController
         $sheet->getColumnDimension("D")->setWidth(40);
         $sheet->getColumnDimension("F")->setWidth(22);
         $sheet->getColumnDimension("G")->setWidth(18);
-        $sheet->getColumnDimension("H")->setWidth(18);
+        $sheet->getColumnDimension("H")->setWidth(24);
+        $sheet->getColumnDimension("I")->setWidth(24);
         $ligne++;
-        $sheet->getStyle('A' . $ligne . ':H' . $ligne)
+        $sheet->getStyle('A' . $ligne . ':I' . $ligne)
             ->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
         $sheet->getRowDimension($ligne)->setRowHeight(20);
-        $sheet->getStyle('A' . $ligne . ':H' . $ligne)->getFont()->setBold(true)->setSize('14');
+        $sheet->getStyle('A' . $ligne . ':I' . $ligne)->getFont()->setBold(true)->setSize('14');
         $sheet
             ->setCellValue('A' . $ligne, 'NOM')
             ->setCellValue('B' . $ligne, 'Prénom')
@@ -837,7 +848,8 @@ class SecretariatadminController extends AbstractController
             ->setCellValue('E' . $ligne, 'Date de création')
             ->setCellValue('F' . $ligne, 'Exposition')
             ->setCellValue('G' . $ligne, 'Conférence')
-            ->setCellValue('H' . $ligne, 'Présent');
+            ->setCellValue('H' . $ligne, 'Présent exposition')
+            ->setCellValue('I' . $ligne, 'Présent conférence');
         $ligne++;
 
         foreach ($invitations as $invitation) {
@@ -850,7 +862,8 @@ class SecretariatadminController extends AbstractController
                 $personnes = [[
                     'nom' => $invitation->getNom(),
                     'prenom' => $invitation->getPrenom(),
-                    'present' => false,
+                    'presentexpo' => false,
+                    'presentconf' => false,
                 ]];
             }
 
@@ -865,11 +878,9 @@ class SecretariatadminController extends AbstractController
                     ->setCellValue('D' . $ligne, $invitation->getEmail())
                     ->setCellValue('E' . $ligne, $invitation->getCreatedAt()?->format('d/m/Y H:i') ?? '')
                     ->setCellValue('F' . $ligne, $expo === null ? '' : ($expo ? 'Oui' : 'Non'))
-                    ->setCellValue('G' . $ligne, $conf === null ? '' : ($conf ? 'Oui' : 'Non'));
-
-                if (($personne['present'] ?? false) === true) {
-                    $sheet->setCellValue('E' . $ligne, 'P');
-                }
+                    ->setCellValue('G' . $ligne, $conf === null ? '' : ($conf ? 'Oui' : 'Non'))
+                    ->setCellValue('H' . $ligne, ($personne['presentexpo'] ?? false) ? 'Oui' : 'Non')
+                    ->setCellValue('I' . $ligne, ($personne['presentconf'] ?? false) ? 'Oui' : 'Non');
 
                 $ligne++;
             }

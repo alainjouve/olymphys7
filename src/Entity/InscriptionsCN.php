@@ -106,24 +106,30 @@ class InscriptionsCN
     }
 
     /**
-     * @return array<int, array{nom: string, prenom: string, present: bool, expo?: bool, conf?: bool}>
+     * @return array<int, array{nom: string, prenom: string, presentexpo: bool, presentconf: bool, expo?: bool, conf?: bool}>
      */
     public function getPersonnes(): array
     {
-        return array_map(
-            static fn(array $personne): array => $personne + ['present' => false],
-            $this->personnes ?? []
-        );
+        return self::normaliserPersonnes($this->personnes ?? []);
     }
 
     /**
-     * @param array<int, array{nom: string, prenom: string, present: bool, expo?: bool, conf?: bool}> $personnes
+     * @param array<int, array{nom: string, prenom: string, presentexpo?: bool, presentconf?: bool, expo?: bool, conf?: bool}> $personnes
      */
     public function setPersonnes(array $personnes): static
     {
-        $this->personnes = $personnes;
+        $this->personnes = self::normaliserPersonnes($personnes);
 
         return $this;
+    }
+
+    private static function normaliserPersonnes(array $personnes): array
+    {
+        return array_map(static function (array $personne): array {
+            unset($personne['present']);
+
+            return $personne + ['presentexpo' => false, 'presentconf' => false];
+        }, $personnes);
     }
 
     public function getCreatedAt(): ?\DateTime

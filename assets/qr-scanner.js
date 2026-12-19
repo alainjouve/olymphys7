@@ -86,7 +86,7 @@ if (scanner) {
         await new Promise((resolve) => setTimeout(resolve, scanFeedbackDelay));
         status.className = 'alert alert-danger';
         statusMessage.textContent = message;
-        await playFailureBeep();
+        void playFailureBeep();
     }
 
     function stopScanner() {
@@ -95,6 +95,8 @@ if (scanner) {
         controls = undefined;
         mediaStream?.getTracks().forEach((track) => track.stop());
         mediaStream = undefined;
+        lastQrText = undefined;
+        qrMissingSince = undefined;
         video.pause();
         video.srcObject = null;
         video.hidden = true;
@@ -149,17 +151,22 @@ if (scanner) {
             }
 
             await new Promise((resolve) => setTimeout(resolve, scanFeedbackDelay));
-            status.className = result.alreadyPresent ? 'alert alert-warning' : 'alert alert-success';
+            const alreadyPresent = result.moment === 'expo' ? result.alreadyPresentexpo : result.alreadyPresentconf;
+            const momentLabel = result.moment === 'expo' ? 'Exposition' : 'Conférence';
+            status.className = alreadyPresent ? 'alert alert-warning' : 'alert alert-success';
             statusMessage.textContent = '';
             // Affiche le résultat sans injecter directement de contenu HTML provenant du serveur.
             const label = document.createElement('div');
-            label.className = result.alreadyPresent ? 'display-4' : 'display-1 font-weight-bold';
-            label.textContent = result.alreadyPresent ? 'Déjà validée' : 'Valide';
+            label.className = alreadyPresent ? 'display-4' : 'display-1 font-weight-bold';
+            label.textContent = alreadyPresent ? 'Déjà validée' : 'Valide';
+            const moment = document.createElement('div');
+            moment.className = 'h4 mt-2';
+            moment.textContent = momentLabel;
             const name = document.createElement('div');
             name.className = 'h3 mt-2';
             name.textContent = `${result.prenom} ${result.nom}`;
-            resultContainer.append(label, name);
-            await playSuccessBeep();
+            resultContainer.append(label, moment, name);
+            void playSuccessBeep();
         } finally {
             loadingSpinner.classList.add('d-none');
             validating = false;
@@ -224,8 +231,9 @@ if (scanner) {
                     lastQrText = qrText;
                     controls = scanControls;
                     validateQrCode(qrText);
-                } else if (_error?.name === 'NotFoundException') {
-                    // Réautorise le même QR après qu’il a quitté le champ de la caméra.
+                } else {
+                    // Les noms des exceptions ZXing peuvent changer après minification.
+                    // Réautorise le même QR après une seconde sans lecture réussie.
                     qrMissingSince ??= Date.now();
                     if (Date.now() - qrMissingSince >= 1000) {
                         lastQrText = undefined;
