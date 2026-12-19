@@ -1746,13 +1746,13 @@ class ElevesinterCrudController extends AbstractCrudController
         $fichierspdf = [];
         $date = $this->date_in_french($edition->getConcoursCn()->format('Y-m-d'));
         $datedeb = $this->date_in_french($edition->getConcoursCn()->modify('-1 day')->format('Y-m-d'));
-        $fileNameZip = $edition->getEd() . '-Invitationss_eleves_selectionnes-' . $now->format('d-m-Y\-His') . '.zip';
+        $fileNameZip = $edition->getEd() . '-Convocations_eleves_selectionnes-' . $now->format('d-m-Y\-His') . '.zip';
         if ($zipFile->open($fileNameZip, ZipArchive::CREATE) === TRUE) {
             foreach ($listeEleves as $eleve) {
                 $this->createinvitationCnWord($eleve, null, $eleve->getEquipe(), $edition, $datedeb, $date);
                 $this->createinvitationCnPdf($eleve, null, $eleve->getEquipe(), $edition, $datedeb, $date);
-                $fileNameword = $this->getParameter('app.path.tempdirectory') . '/' . $eleve->getEquipe()->getEdition()->getEd() . '_eq-' . $eleve->getEquipe()->getLettre() . '_' . $slugger->slug('_invitation_eleve-' . $eleve->getPrenom() . '_' . $eleve->getNom()) . '.doc';
-                $fileNamepdf = $this->getParameter('app.path.tempdirectory') . '/' . $eleve->getEquipe()->getEdition()->getEd() . '_eq-' . $eleve->getEquipe()->getLettre() . '_' . $slugger->slug('_invitation_eleve-' . $eleve->getPrenom() . '_' . $eleve->getNom()) . '.pdf';
+                $fileNameword = $this->getParameter('app.path.tempdirectory') . '/' . $eleve->getEquipe()->getEdition()->getEd() . '_eq-' . $eleve->getEquipe()->getLettre() . '_' . $slugger->slug('_convocation_eleve-' . $eleve->getPrenom() . '_' . $eleve->getNom()) . '.doc';
+                $fileNamepdf = $this->getParameter('app.path.tempdirectory') . '/' . $eleve->getEquipe()->getEdition()->getEd() . '_eq-' . $eleve->getEquipe()->getLettre() . '_' . $slugger->slug('_convocation_eleve-' . $eleve->getPrenom() . '_' . $eleve->getNom()) . '.pdf';
 
                 $fichiersword[$i] = $fileNameword;
                 $fichierspdf[$i] = $fileNamepdf;
@@ -1768,8 +1768,8 @@ class ElevesinterCrudController extends AbstractCrudController
                 foreach ($listeProfs as $prof) {
                     $this->createinvitationCnWord(null, $prof, $equipe, $edition, $datedeb, $date);
                     $this->createInvitationCnPdf(null, $prof, $equipe, $edition, $datedeb, $date);
-                    $fileNameword = $this->getParameter('app.path.tempdirectory') . '/' . $equipe->getEdition()->getEd() . '_eq-' . $equipe->getLettre() . '_' . $slugger->slug('_invitation_professeur-' . $prof->getPrenom() . '_' . $prof->getNom()) . '.doc';
-                    $fileNamepdf = $this->getParameter('app.path.tempdirectory') . '/' . $equipe->getEdition()->getEd() . '_eq-' . $equipe->getLettre() . '_' . $slugger->slug('_invitation_professeur-' . $prof->getPrenom() . '_' . $prof->getNom()) . '.pdf';
+                    $fileNameword = $this->getParameter('app.path.tempdirectory') . '/' . $equipe->getEdition()->getEd() . '_eq-' . $equipe->getLettre() . '_' . $slugger->slug('_convocation_professeur-' . $prof->getPrenom() . '_' . $prof->getNom()) . '.doc';
+                    $fileNamepdf = $this->getParameter('app.path.tempdirectory') . '/' . $equipe->getEdition()->getEd() . '_eq-' . $equipe->getLettre() . '_' . $slugger->slug('_convocation_professeur-' . $prof->getPrenom() . '_' . $prof->getNom()) . '.pdf';
                     $fichiersword[$i] = $fileNameword;
                     $fichierspdf[$i] = $fileNamepdf;
                     //$zipFile->addFromString(basename($fileNameword), file_get_contents($fileNameword));//voir https://stackoverflow.com/questions/20268025/symfony2-create-and-download-zip-file
@@ -1815,7 +1815,8 @@ class ElevesinterCrudController extends AbstractCrudController
             $nom = $prof->getNom();
             $civilite = 'professeur';
         }
-
+        $lieu = explode(',', $edition->getLieu())[0];
+        $adresse = explode(',', $edition->getLieu())[1];
 
         $phpWord = new  PhpWord();
         $phpWord->setDefaultFontName('Verdana');
@@ -1853,10 +1854,10 @@ class ElevesinterCrudController extends AbstractCrudController
         $textrun->addText($edition->getEd(), ['size' => 18, 'bold' => true,]);
         $textrun->addText('e', ['size' => 18, 'bold' => true, 'superScript' => true]);
         $textrun->addText(' Olympiades de Physique France', ['size' => 18, 'bold' => true,], ['align' => 'center']);
-        $section->addText('à Marseille :', ['bold' => true, 'size' => 18,], ['align' => 'center']);
+        $section->addText('à Belfort :', ['bold' => true, 'size' => 18,], ['align' => 'center']);
         $section->addTextBreak(1, ['bold' => true, 'size' => 14]);
         $textrun2 = $section->addTextRun(['align' => 'center', 'spacing' => 120]);
-        $textrun2->addText('Le comité national des Olympiades de Physique France invite :', ['size' => 14]);
+        $textrun2->addText('Le comité national des Olympiades de Physique France convoque :', ['size' => 14]);
         $textrun2->addTextBreak(1);
         $textrun2->addText($prenom, ['size' => 14, 'color' => '54add1', 'bold' => true]);
         $textrun2->addText(' ', ['size' => 14,]);
@@ -1879,9 +1880,9 @@ class ElevesinterCrudController extends AbstractCrudController
         $textrun6 = $section->addTextRun(['align' => 'left', 'spacing' => 120,]);
 
         $textrun6->addText('à participer du ' . $datedeb . ' au ' . $date . ' au concours national à l’', ['size' => 14]);
-        $textrun6->addText('Université d’Aix-Marseille, campus Saint-Charles, 3 place Victor Hugo Marseille 13003.', ['size' => 14, 'bold' => true]);
+        $textrun6->addText($lieu, ['size' => 14, 'bold' => true]);
         $section->addTextBreak(2, ['bold' => true, 'size' => 14]);
-        $section->addText('                     pour le Comité national des Olympiades de Physique France', ['size' => 12]);
+        $section->addText('                     La coordinatrice du concours national des Olympiades de physique France', ['size' => 12]);
         $src2 = 'odpf/odpf-images/signature_gd_format.png';
         $section->addImage($src2, array(
             'width' => 100,
@@ -1894,7 +1895,7 @@ class ElevesinterCrudController extends AbstractCrudController
         $section->addTextBreak(2, ['bold' => true, 'size' => 14]);
         $section->addText('Pascale Hervé      ', ['size' => 12], ['align' => 'right', '']);
         $prof == null ? $prefix = 'eleve' : $prefix = 'professeur';
-        $fileNameword = $this->getParameter('app.path.tempdirectory') . '/' . $equipe->getEdition()->getEd() . '_eq-' . $equipe->getLettre() . '_' . $slugger->slug('_invitation_' . $prefix . '-' . $prenom . '_' . $nom) . '.doc';
+        $fileNameword = $this->getParameter('app.path.tempdirectory') . '/' . $equipe->getEdition()->getEd() . '_eq-' . $equipe->getLettre() . '_' . $slugger->slug('_convocation_' . $prefix . '-' . $prenom . '_' . $nom) . '.doc';
 
         try {
             $objWriter = IOFactory::createWriter($phpWord, 'Word2007');
@@ -1920,7 +1921,8 @@ class ElevesinterCrudController extends AbstractCrudController
             $nom = $prof->getNom();
             $civilite = 'professeur ';
         }
-
+        $lieu = explode(',', $edition->getLieu())[0];
+        $adresse = explode(',', $edition->getLieu())[1];
         if ($_SERVER['SERVER_NAME'] == 'www.olymphys.fr') {
             $path = 'https://www.olymphys.fr/public/odpf/odpf-images/';
         };
@@ -1957,7 +1959,7 @@ class ElevesinterCrudController extends AbstractCrudController
         $pdf->SetTextColor(0, 0, 0);
         $pdf->Cell(0, 10, '(' . $strprim . ')' . "\n", 0, 0, 'C');
         $pdf->SetFont('helvetica', 'B', 18);
-        $str1 = 'Invitation aux ';
+        $str1 = 'Convocation aux ';
         $x = $pdf->GetX();
         $y = $pdf->getY() + 30;
         $w = $pdf->GetStringWidth($str1);
@@ -1988,7 +1990,7 @@ class ElevesinterCrudController extends AbstractCrudController
         $y = $pdf->getY() + 15;
         $pdf->SetXY($x, $y);
         $pdf->SetFont('helvetica', '', 14);
-        $str3 = iconv('UTF-8', 'windows-1252', 'Le comité national des Olympiades de Physique France invite :');
+        $str3 = iconv('UTF-8', 'windows-1252', 'Le comité national des Olympiades de Physique France convoque :');
         $x = $pdf->GetX();
         $y = $pdf->getY() + 10;
         $pdf->SetXY(0, $y);
@@ -2048,7 +2050,7 @@ class ElevesinterCrudController extends AbstractCrudController
         $y = $pdf->getY() + 10;
         $w14 = $pdf->getStringWidth(iconv('UTF-8', 'windows-1252', 'à participer du  ' . $datedeb . ' au ' .
             $date . ' au concours national'));
-        $w15 = $pdf->getStringWidth(iconv('UTF-8', 'windows-1252', 'à l’Université d’Aix-Marseille, campus Saint-Charles'));
+        $w15 = $pdf->getStringWidth(iconv('UTF-8', 'windows-1252', $lieu));
         $pdf->SetXY((210 - $w14) / 2, $y);
         $pdf->Cell($w14, 8, iconv('UTF-8', 'windows-1252',
             'à participer du  ' . $datedeb . ' au ' .
@@ -2057,17 +2059,17 @@ class ElevesinterCrudController extends AbstractCrudController
         $y = $y + 10;
         $pdf->SetFont('helvetica', 'B', 14);
         $pdf->setXY((210 - $w15) / 2, $y);
-        $pdf->Cell($w15, 8, iconv('UTF-8', 'windows-1252', 'à l’Université d’Aix-Marseille, campus Saint-Charles,'), '', 'C');
+        $pdf->Cell($w15, 8, iconv('UTF-8', 'windows-1252', 'à l’' . $lieu), '', 'C');
         $y = $pdf->GetY();
-        $w16 = $pdf->getStringWidth(iconv('UTF-8', 'windows-1252', '3 place Victor Hugo Marseille 13003.'));
+        $w16 = $pdf->getStringWidth(iconv('UTF-8', 'windows-1252', $adresse));
         $pdf->setXY((210 - $w16) / 2, $y);
-        $pdf->Cell($w16, 8, iconv('UTF-8', 'windows-1252', '3 place Victor Hugo Marseille 13003.'), '', 'C');
+        $pdf->Cell($w16, 8, iconv('UTF-8', 'windows-1252', $adresse), '', 'C');
         $pdf->SetFont('helvetica', '', 14);
-        $w13 = $pdf->getStringWidth(iconv('UTF-8', 'windows-1252', 'pour le comité national des Olympiades de Physique France'));
+        $w13 = $pdf->getStringWidth(iconv('UTF-8', 'windows-1252', 'La Coordinatrice du concours national des Olympiades de physique France'));
         $x = (210 - $w13) / 2;
         $y = $pdf->getY();
         $pdf->setXY($x, $y + 12);
-        $pdf->Cell($w13, 8, iconv('UTF-8', 'windows-1252', 'Pour le comité national des Olympiades de Physique France'), '', 'R');
+        $pdf->Cell($w13, 8, iconv('UTF-8', 'windows-1252', 'La Coordinatrice du concours national des Olympiades de physique France'), '', 'R');
         $y = $pdf->getY();
         $pdf->image($path . 'signature_gd_format.png', 130, $y, 40);
         $y = $pdf->getY();
@@ -2076,7 +2078,7 @@ class ElevesinterCrudController extends AbstractCrudController
 
 
         $prof == null ? $prefix = 'eleve' : $prefix = 'professeur';
-        $fileNamepdf = $this->getParameter('app.path.tempdirectory') . '/' . $equipe->getEdition()->getEd() . '_eq-' . $equipe->getLettre() . '_' . $slugger->slug('_invitation_' . $prefix . '-' . $prenom . '_' . $nom) . '.pdf';
+        $fileNamepdf = $this->getParameter('app.path.tempdirectory') . '/' . $equipe->getEdition()->getEd() . '_eq-' . $equipe->getLettre() . '_' . $slugger->slug('_convocation_' . $prefix . '-' . $prenom . '_' . $nom) . '.pdf';
         $pdf->Output('F', $fileNamepdf);
 
 
