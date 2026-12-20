@@ -878,7 +878,7 @@ class ElevesinterCrudController extends AbstractCrudController
         $repositoryEquipes = $this->doctrine->getRepository(Equipesadmin::class);
         $edition = $repositoryEdition->findOneBy(['id' => $idedition]);
         $queryBuilder = $repositoryEleves->createQueryBuilder('e');
-        if ($idequipe == 'na') {//na si aucun filtre a été utilisé
+        if ($idequipe === 'na') {//na si aucun filtre a été utilisé
 
             $queryBuilder->leftJoin('e.equipe', 'eq')
                 ->andWhere('eq.edition =:edition')
@@ -887,12 +887,12 @@ class ElevesinterCrudController extends AbstractCrudController
                 ->orderBy('eq.centre', 'ASC')
                 ->addOrderBy('eq.numero', 'ASC');
             if (isset(explode('-', $ideditionequipe)[2])) {
-                explode('-', $ideditionequipe)[2] == 'ns' ? $queryBuilder->andWhere('eq.selectionnee = 0 or eq.selectionnee is null') : $queryBuilder->andWhere('eq.selectionnee = 1');//
+                explode('-', $ideditionequipe)[2] === 'ns' ? $queryBuilder->andWhere('eq.selectionnee = 0 or eq.selectionnee is null') : $queryBuilder->andWhere('eq.selectionnee = 1');//
 
             }
 
         }
-        if ($idequipe != 'na') {//un filtre a été utilisé
+        if ($idequipe !== 'na') {//un filtre a été utilisé
             $equipe = $repositoryEquipes->findOneBy(['id' => $idequipe]);
             $queryBuilder
                 ->andWhere('e.equipe =:equipe')
@@ -903,7 +903,7 @@ class ElevesinterCrudController extends AbstractCrudController
 
         $zipFile = new ZipArchive();
         $now = new DateTime('now');
-        $fileNameZip = $edition->getEd() . '-Attestations_eleves_non_selectionnes-' . $now->format('d-m-Y\-His') . '.zip';
+        $fileNameZip = $edition->getEd() . '-Attestations_eleves_non_selectionnes-' . $now->format('d-m-Y-His') . '.zip';
         if ($zipFile->open($fileNameZip, ZipArchive::CREATE) === TRUE) {
             if ($liste_eleves != null) {
 
